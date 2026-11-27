@@ -296,8 +296,9 @@ export const httpTransport: AppTransport = {
     await requestVoid(`/courses/${id}?version=${encodeURIComponent(String(version))}`, { method: "DELETE" });
   },
 
-  async listEnrollments(studentId, courseId) {
+  async listEnrollments(studentId, courseId, includeInactive) {
     const params = new URLSearchParams();
+    if (includeInactive) params.set("includeInactive", "true");
     if (typeof studentId === "number") params.set("studentId", String(studentId));
     if (typeof courseId === "number") params.set("courseId", String(courseId));
     const query = params.toString();
@@ -369,6 +370,12 @@ export const httpTransport: AppTransport = {
     return res.count;
   },
 
+  async studentInvoices(studentId) {
+    return request<InvoiceListItem[]>(`/students/${studentId}/invoices`);
+  },
+  async monthPayments(year, month) {
+    return request<RecentPaymentDTO[]>(`/payments?year=${year}&month=${month}`);
+  },
   async listInvoices(year, month, status) {
     const params = new URLSearchParams({ year: String(year), month: String(month), status });
     return request<InvoiceListItem[]>(`/invoices?${params.toString()}`);

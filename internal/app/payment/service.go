@@ -575,11 +575,19 @@ func (s *Service) ListRecent(ctx context.Context, limit int) ([]RecentPaymentDTO
 		limit = 8
 	}
 
-	ps, err := s.db.Payment.Query().
-		WithStudent().
-		Order(ent.Desc(payment.FieldPaidAt), ent.Desc(payment.FieldID)).
-		Limit(limit).
-		All(ctx)
+	return s.paymentRows(ctx, s.db.Payment.Query().Limit(limit))
+}
+
+func (s *Service) ListMonth(ctx context.Context, year, month int) ([]RecentPaymentDTO, error) {
+	if year < 1 || year > 9999 || month < 1 || month > 12 {
+		return nil, errors.New("invalid period")
+	}
+	start, end := monthBounds(year, month)
+	return s.paymentRows(ctx, s.db.Payment.Query().Where(payment.PaidAtGTE(start), payment.PaidAtLT(end)))
+}
+
+func (s *Service) paymentRows(ctx context.Context, q *ent.PaymentQuery) ([]RecentPaymentDTO, error) {
+	ps, err := q.WithStudent().Order(ent.Desc(payment.FieldPaidAt), ent.Desc(payment.FieldID)).All(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -1146,10 +1154,7 @@ func (s *Service) invoiceBalanceCents(ctx context.Context, iv *ent.Invoice) (tot
 	}
 
 	total = iv.TotalAmountCents
-	remaining = total - paid
-	if remaining < 0 {
-		remaining = 0
-	}
+	remaining = money.RemainingCents(total, paid)
 
 	return total, paid, remaining, nil
 }

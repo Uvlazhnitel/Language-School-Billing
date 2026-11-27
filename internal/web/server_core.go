@@ -75,6 +75,7 @@ func (s *Server) registerStudentRoutes() {
 	s.mux.HandleFunc("PUT /api/students/{id}", s.handleStudentsUpdate)
 	s.mux.HandleFunc("DELETE /api/students/{id}", s.handleStudentsDelete)
 	s.mux.HandleFunc("POST /api/students/{id}/active", s.handleStudentsActive)
+	s.mux.HandleFunc("GET /api/students/{id}/invoices", s.handleStudentInvoices)
 	s.mux.HandleFunc("GET /api/students/{id}/debt-details", s.handleStudentDebtDetails)
 	s.mux.HandleFunc("GET /api/teachers", s.handleTeachersList)
 	s.mux.HandleFunc("POST /api/teachers", s.handleTeachersCreate)
@@ -148,6 +149,7 @@ func (s *Server) registerUserRoutes() {
 }
 
 func (s *Server) registerPaymentRoutes() {
+	s.mux.HandleFunc("GET /api/payments", s.handleMonthPayments)
 	s.mux.HandleFunc("POST /api/payments", s.handlePaymentsCreate)
 	s.mux.HandleFunc("DELETE /api/payments/{id}", s.handlePaymentsDelete)
 	s.mux.HandleFunc("GET /api/payments/student/{studentId}", s.handlePaymentsListForStudent)

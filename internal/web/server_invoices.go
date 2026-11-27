@@ -321,3 +321,16 @@ func (s *Server) handleInvoicePaymentSummary(w http.ResponseWriter, r *http.Requ
 	}
 	writeJSON(w, http.StatusOK, item)
 }
+
+func (s *Server) handleStudentInvoices(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathInt(w, r, "id")
+	if !ok {
+		return
+	}
+	items, err := s.svc.StudentInvoices(r.Context(), id)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, items)
+}

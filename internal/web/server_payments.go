@@ -78,3 +78,22 @@ func (s *Server) handleDebtorsList(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, items)
 }
+
+func (s *Server) handleMonthPayments(w http.ResponseWriter, r *http.Request) {
+	year, err := parseRequiredQueryInt(r, "year")
+	if err != nil || year < 1 || year > 9999 {
+		writeBadRequest(w, "invalid year")
+		return
+	}
+	month, err := parseRequiredQueryInt(r, "month")
+	if err != nil || month < 1 || month > 12 {
+		writeBadRequest(w, "invalid month")
+		return
+	}
+	items, err := s.svc.MonthPayments(r.Context(), year, month)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, items)
+}
