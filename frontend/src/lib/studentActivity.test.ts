@@ -43,7 +43,6 @@ describe("studentActivity", () => {
           emailCommunicationStatus: "not_sent",
         },
       ],
-      paymentMethodLabel: (method) => method,
       invoiceStatusLabel: (mode) => mode,
       t,
     });

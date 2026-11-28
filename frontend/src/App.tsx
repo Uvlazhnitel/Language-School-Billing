@@ -23,7 +23,7 @@ import {
   InvoiceDTO,
 } from "./lib/invoices";
 import { buildIssueFeedback } from "./lib/invoiceIssueFeedback";
-import { getInvoiceMenuActions, getInvoiceRowActions } from "./lib/invoiceUi";
+import { canPayInvoice, getInvoiceMenuActions, getInvoiceRowActions } from "./lib/invoiceUi";
 
 import {
   listStudents,
@@ -94,7 +94,7 @@ import { PaymentModal } from "./components/modals/PaymentModal";
 import { StudentDetailPanel } from "./components/StudentDetailPanel";
 import { PaymentsScreen } from "./screens/PaymentsScreen";
 import { getTransport } from "./lib/api";
-import { calendarDate } from "./lib/calendarDate";
+import { calendarDate, currentCalendarMonth, type CalendarMonth } from "./lib/calendarDate";
 import { useConfirmDialog } from "./hooks/useConfirmDialog";
 import { useNotifications } from "./hooks/useNotifications";
 import { createTranslator, getMonthNames } from "./lib/i18n";
@@ -337,6 +337,9 @@ export default function App() {
 
   // ---------------- Student Card ----------------
   const [studentCardOpen, setStudentCardOpen] = useState(false);
+  const [studentCardPeriod, setStudentCardPeriod] = useState(() => currentCalendarMonth());
+  const [openingStudentInvoicePayment, setOpeningStudentInvoicePayment] = useState(false);
+  const studentInvoicePaymentRequest = useRef<symbol | null>(null);
   const [selectedStudentCard, setSelectedStudentCard] = useState<StudentDTO | null>(null);
   const [studentCardLoading, setStudentCardLoading] = useState(false);
   const [studentCardEnrollments, setStudentCardEnrollments] = useState<EnrollmentDTO[]>([]);
@@ -775,13 +778,25 @@ export default function App() {
     [showMessage, t]
   );
 
+  function cancelStudentInvoicePaymentOpening() {
+    studentInvoicePaymentRequest.current = null;
+    setOpeningStudentInvoicePayment(false);
+  }
+
+  function changeStudentCardPeriod(period: CalendarMonth) {
+    cancelStudentInvoicePaymentOpening();
+    setStudentCardPeriod(period);
+  }
+
   function navigateTab(next: Tab) {
+    cancelStudentInvoicePaymentOpening();
     openedStudentId.current = null;
     setStudentCardOpen(false);
     setTab(next);
   }
 
-  async function openStudentCard(student: StudentDTO) {
+  async function openStudentCard(student: StudentDTO, period = currentCalendarMonth()) {
+    changeStudentCardPeriod(period);
     if (!studentCardOpen) sourceScroll.current = window.scrollY;
     if (!studentCardOpen)
       studentOrigin.current = {
@@ -809,10 +824,10 @@ export default function App() {
     else if (origin.debtor) void openDebtDetails(origin.debtor);
   }
 
-  async function openStudentCardById(id: number) {
+  async function openStudentCardById(id: number, period?: CalendarMonth) {
     try {
       const student = allStudents.find((s) => s.id === id) ?? (await getStudent(id));
-      await openStudentCard(student);
+      await openStudentCard(student, period);
     } catch (error) {
       showMessage(t("msg.studentCardLoadError", { message: String(error) }), "error");
     }
@@ -1855,11 +1870,20 @@ export default function App() {
 
   const openPaymentModal = (inv?: InvoiceDTO, summary?: InvoiceSummaryDTO | null) => {
     if (paymentSubmissionRef.current.pending) return;
-    paymentSubmissionRef.current = newPaymentSubmission();
     const currentInv = inv ?? selectedInv;
     const currentSummary = summary !== undefined ? summary : invSummary;
-    if (!currentInv) return;
-    const remaining = currentSummary ? currentSummary.remaining : currentInv.total;
+    if (
+      !currentInv ||
+      !currentSummary ||
+      currentSummary.invoiceId !== currentInv.id ||
+      !canPayInvoice(currentInv.status, currentSummary.remaining) ||
+      !canPayInvoice(currentSummary.status, currentSummary.remaining)
+    ) {
+      return;
+    }
+    paymentSubmissionRef.current = newPaymentSubmission();
+    setReturnToDebtDetailsAfterPayment(false);
+    const remaining = currentSummary.remaining;
     setPaymentStudentId(currentInv.studentId);
     setPaymentStudentName(currentInv.studentName);
     setPaymentReference({ label: currentInv.number || "#" + currentInv.id, remaining });
@@ -1872,12 +1896,42 @@ export default function App() {
     setPaymentModalOpen(true);
   };
 
-  const openPaymentModalForInvoice = async (id: number) => {
+  const openPaymentModalForInvoice = async (id: number, cardStudentId?: number) => {
+    const request = cardStudentId === undefined ? null : Symbol();
+    if (request) {
+      if (studentInvoicePaymentRequest.current) return;
+      studentInvoicePaymentRequest.current = request;
+      setOpeningStudentInvoicePayment(true);
+    }
+    const stillOnSelectedPeriod = () =>
+      !request ||
+      (studentInvoicePaymentRequest.current === request && openedStudentId.current === cardStudentId);
+
     try {
-      const { invoice, summary } = await loadInvoiceDetails(id);
+      const [invoice, summary] = await Promise.all([getInvoice(id), invoiceSummary(id)]);
+      if (!stillOnSelectedPeriod()) return;
+      if (
+        !canPayInvoice(invoice.status, summary.remaining) ||
+        !canPayInvoice(summary.status, summary.remaining)
+      ) {
+        const paid = summary.status === "paid" || summary.status === "paid_pending_pdf";
+        showMessage(
+          t(paid ? "studentFinance.invoiceAlreadyPaid" : "studentFinance.invoiceUnavailable"),
+          "error"
+        );
+        await refreshStudentCardData(invoice.studentId);
+        if (!request) await loadInvoices({ syncDrafts: false });
+        return;
+      }
       openPaymentModal(invoice, summary);
-    } catch (e: any) {
-      showMessage(t("msg.errorGeneric", { message: String(e?.message ?? e) }), "error");
+    } catch (error) {
+      if (!stillOnSelectedPeriod()) return;
+      showMessage(t("msg.errorGeneric", { message: String(error) }), "error");
+      if (cardStudentId !== undefined) await refreshStudentCardData(cardStudentId);
+    } finally {
+      if (request && studentInvoicePaymentRequest.current === request) {
+        cancelStudentInvoicePaymentOpening();
+      }
     }
   };
 
@@ -2719,7 +2773,7 @@ export default function App() {
                     setInvQ("");
                   }}
                   onOpenAttendance={() => navigateTab("attendance")}
-                  onOpenStudent={(studentId) => void openStudentCardById(studentId)}
+                  onOpenStudent={(studentId) => void openStudentCardById(studentId, { year, month })}
                   onOpenInvoice={(invoiceId) => void onOpenInvoice(invoiceId)}
                   onIssueOne={(invoiceId) => void onIssueOne(invoiceId)}
                   onGeneratePdf={(invoiceId) => void onGeneratePdf(invoiceId)}
@@ -2739,7 +2793,7 @@ export default function App() {
                   onActivityFilterChange={setDebtorActivityFilter}
                   formatEUR={formatEUR}
                   onRefresh={() => void loadDebtors()}
-                  onOpenStudent={(studentId) => void openStudentCardById(studentId)}
+                  onOpenStudent={(studentId) => void openStudentCardById(studentId, { year, month })}
                   onOpenPaymentForDebtor={openDebtorPaymentModal}
                   onOpenDebtDetails={openDebtDetails}
                   onCopyDebtForDebtorRu={(debtor) => void copyDebtMessageForDebtor(debtor, "ru")}
@@ -2935,6 +2989,12 @@ export default function App() {
                 student={selectedStudentCard}
                 loading={studentCardLoading}
                 balance={studentCardBalance}
+                period={studentCardPeriod}
+                onPeriodChange={changeStudentCardPeriod}
+                openingPayment={openingStudentInvoicePayment}
+                onPayInvoice={(invoiceId) =>
+                  void openPaymentModalForInvoice(invoiceId, selectedStudentCard.id)
+                }
                 enrollments={studentCardEnrollments}
                 invoices={studentCardMonthInvoices}
                 payments={studentCardPayments}
@@ -3075,7 +3135,7 @@ export default function App() {
               formatHoursValue={formatHoursValue}
               formatDateTime={formatDateTime}
               pdfReady={selectedInvPdfReady}
-              onOpenStudent={(studentId) => void openStudentCardById(studentId)}
+              onOpenStudent={(studentId) => void openStudentCardById(studentId, selectedInv)}
               onIssue={(invoiceId) => void onIssueOne(invoiceId)}
               onGeneratePdf={(invoiceId) => void onGeneratePdf(invoiceId)}
               onDownloadPdf={(invoiceId) => void onDownloadPdf(invoiceId)}
@@ -3129,7 +3189,7 @@ export default function App() {
               months={uiMonths}
               invoiceStatusLabel={localizedInvoiceStatusLabel}
               formatEUR={formatEUR}
-              onOpenStudent={(studentId) => void openStudentCardById(studentId)}
+              onOpenStudent={(studentId) => void openStudentCardById(studentId, { year, month })}
               onRecordPayment={openPaymentFromDebtDetails}
               onCopyRu={() => void copyDebtMessage("ru")}
               onCopyLv={() => void copyDebtMessage("lv")}

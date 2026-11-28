@@ -180,7 +180,6 @@ body {
   box-shadow: none;
 }
 .searchResults small,
-.eventList small,
 .studentRecord td small {
   display: block;
   color: var(--muted);
@@ -193,7 +192,6 @@ body {
 }
 .pageHeading,
 .recordHeading,
-.periodLine,
 .recordActions,
 .brandLine {
   display: flex;
@@ -265,7 +263,6 @@ body {
   outline-offset: 2px;
 }
 .periodPicker,
-.periodLine,
 .recordActions {
   display: flex;
   align-items: center;
@@ -374,19 +371,7 @@ body {
   color: var(--accent);
   text-decoration: underline;
 }
-.metricStrip.compact {
-  border: 0;
-  margin: 14px 0;
-}
-.periodLine {
-  justify-content: flex-start;
-}
-.periodLine > button {
-  font-size: 13px;
-}
-.invoiceEntry,
-.overviewRow,
-.eventList > div {
+.overviewRow {
   display: flex;
   flex-wrap: wrap;
   gap: 10px 20px;
@@ -394,13 +379,6 @@ body {
   padding: 12px 0;
   border-bottom: 1px solid var(--border);
 }
-.invoiceEntry {
-  background: var(--bg-soft);
-  padding: 12px 16px;
-  border: 1px solid var(--border);
-  border-radius: 7px;
-}
-.invoiceEntry span:last-child,
 .overviewRow strong:last-child {
   margin-left: auto;
   font-variant-numeric: tabular-nums;
@@ -422,8 +400,7 @@ body {
   font-size: 18px;
   margin: 0 0 8px;
 }
-.overviewRow small,
-.eventList time {
+.overviewRow small {
   color: var(--muted);
 }
 .contactList > div {
@@ -602,10 +579,7 @@ body {
   padding-top: 3px;
 }
 .schoolShell .recordActions > button,
-.schoolShell .periodLine > button,
-.studentRecord .invoiceEntry button,
 .searchResults button,
-.eventList button,
 .studentRecord > button:only-child {
   appearance: none;
   background: white;
@@ -625,28 +599,11 @@ body {
   border-color: var(--button-primary);
 }
 .schoolShell .recordActions > button:hover,
-.schoolShell .periodLine > button:hover,
 .searchResults button:hover {
   border-color: var(--accent);
 }
 .schoolShell .recordActions > button.btnPrimary:hover {
   background: var(--button-primary-hover);
-}
-.recordSection > .invoiceEntry {
-  padding: 0;
-  background: transparent;
-  border: 0;
-  display: block;
-}
-.schoolBody .invoiceEntry th,
-.schoolBody .invoiceEntry td {
-  white-space: nowrap;
-}
-.schoolBody .invoiceEntry td:last-child {
-  text-align: right;
-}
-.schoolBody .invoiceEntry table {
-  min-width: 650px;
 }
 .recordSection {
   padding-top: 5px;
@@ -666,12 +623,6 @@ body {
 }
 .studentRecord .recordSection h3 {
   margin: 22px 0 12px;
-}
-.periodLine {
-  gap: 10px;
-}
-.periodLine > span {
-  color: var(--muted);
 }
 .periodPicker select,
 .paymentDialog select {
@@ -748,19 +699,6 @@ body {
     border-left: 0;
     padding-left: 0;
   }
-  .metricStrip.compact {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0;
-  }
-  .metricStrip.compact > div {
-    padding: 0 6px;
-  }
-  .metricStrip.compact span {
-    font-size: 12px;
-  }
-  .metricStrip.compact strong {
-    font-size: 18px;
-  }
   .recordActions button,
   .paymentDialog button,
   .paymentDialog input,
@@ -818,9 +756,6 @@ body {
     grid-row: 2 / span 2;
     grid-column: 2;
   }
-  .invoiceEntry {
-    gap: 7px;
-  }
   .pageHeading {
     margin-bottom: 12px;
   }
@@ -871,4 +806,366 @@ body {
 }
 .confirmDialog p {
   margin: 16px 0 24px;
+}
+
+.studentRecord .metricStrip > .studentRecordBalance {
+  padding-inline: 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-soft);
+}
+
+.studentRecord .metricStrip > .studentRecordBalance[data-balance-sign="negative"] {
+  color: var(--bad);
+  background: var(--bad-soft);
+}
+
+.studentRecord .metricStrip > .studentRecordBalance[data-balance-sign="positive"] {
+  color: var(--good);
+  background: var(--good-soft);
+}
+
+.studentRecord .studentPeriodShortcut[aria-pressed="true"] {
+  border-radius: var(--radius-sm);
+  background: var(--accent-pale);
+  box-shadow: inset 0 -2px var(--accent);
+}
+
+.studentPeriodShortcut .studentPeriodStatus {
+  color: var(--muted-strong);
+  font-size: 15px;
+}
+
+.studentMonthNavigation {
+  display: flex;
+  gap: 6px;
+  width: fit-content;
+  max-width: 100%;
+  margin-bottom: 17px;
+}
+
+.studentMonthNavigation > button,
+.studentMonthNavigation summary,
+.studentInvoiceActions button,
+.studentHistoryFilters button {
+  min-height: 42px;
+  padding: 8px 13px;
+  border: 1px solid var(--button-border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: 650;
+}
+
+.studentMonthNavigation > button {
+  flex: 0 0 42px;
+  padding: 0;
+  font-size: 24px;
+  line-height: 1;
+}
+
+.studentMonthNavigation details,
+.studentMonthNavigation summary {
+  min-width: 0;
+}
+
+.studentMonthNavigation details {
+  position: relative;
+}
+
+.studentMonthNavigation summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.studentMonthNavigation summary::-webkit-details-marker {
+  display: none;
+}
+
+.studentMonthOptions {
+  position: absolute;
+  z-index: 3;
+  top: calc(100% + 6px);
+  left: -48px;
+  width: max-content;
+  max-width: min(330px, calc(100vw - 32px));
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+}
+
+.studentMonthOptions p {
+  margin: 0 0 6px;
+  color: var(--muted-strong);
+  font-size: 13px;
+}
+
+.studentMonthOptions ul,
+.studentInvoicePayments ul,
+.studentHistoryList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.studentMonthOptions ul {
+  max-height: min(225px, 35dvh);
+  overflow-y: auto;
+  margin-bottom: 12px;
+}
+
+.studentMonthOptions li > button {
+  width: 100%;
+  min-height: 34px;
+  text-align: left;
+}
+
+.studentMonthOptions button[aria-current="date"],
+.studentHistoryFilters button[aria-pressed="true"] {
+  background: var(--accent-pale);
+  color: var(--accent-strong);
+  border-color: var(--accent);
+}
+
+.studentMonthOptions form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.studentMonthOptions .periodPicker input {
+  width: 84px;
+}
+
+.studentInvoiceCard,
+.studentInvoiceEmpty {
+  padding: clamp(14px, 2vw, 22px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-soft);
+}
+
+.studentInvoiceEmpty,
+.studentAdvance {
+  margin: 0 0 12px;
+}
+
+.studentInvoiceHeading,
+.studentInvoiceActions,
+.studentHistoryFilters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.studentInvoiceHeading h2 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.studentInvoiceHeading .statusPill--partial {
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+}
+
+.studentInvoiceAmounts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px 18px;
+  margin: 16px 0;
+}
+
+.studentInvoiceAmounts > div {
+  min-width: 0;
+}
+
+.studentInvoiceAmounts dt {
+  color: var(--muted-strong);
+  font-size: 14px;
+}
+
+.studentInvoiceAmounts dd {
+  margin: 3px 0 0;
+  font-size: clamp(19px, 2.4vw, 26px);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.studentInvoiceDue dd {
+  color: var(--accent-strong);
+}
+
+.studentInvoiceActions .btnPrimary {
+  background: var(--button-primary);
+  border-color: var(--button-primary);
+  color: white;
+}
+
+.studentInvoiceActions button:hover,
+.studentMonthNavigation > button:hover,
+.studentMonthNavigation summary:hover,
+.studentHistoryFilters button:hover {
+  border-color: var(--accent);
+}
+
+.studentInvoicePayments li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 12px;
+  padding: 10px 2px;
+  border-bottom: 1px solid var(--border);
+  font-variant-numeric: tabular-nums;
+}
+
+.studentHistoryList li {
+  display: grid;
+  grid-template-columns: minmax(90px, 120px) minmax(0, 1fr) auto 40px;
+  align-items: start;
+  gap: 8px 12px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.studentHistoryList time,
+.studentHistoryEvent small {
+  color: var(--muted);
+}
+
+.studentHistoryEvent {
+  display: flex;
+  gap: 2px 10px;
+  align-items: baseline;
+  flex-wrap: wrap;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.studentHistoryEvent small {
+  flex: 1 0 100%;
+}
+
+.studentHistoryEvent small:empty {
+  display: none;
+}
+
+.studentHistoryEvent .linkButton {
+  text-align: left;
+}
+
+.studentHistoryAmount {
+  font-variant-numeric: tabular-nums;
+}
+
+.studentHistoryActions > summary {
+  display: grid;
+  place-content: center;
+}
+
+.studentHistoryActions > div {
+  position: absolute;
+  right: 0;
+  z-index: 2;
+}
+
+@media (max-width: 740px) {
+  .studentRecord {
+    padding: 0;
+  }
+
+  .studentRecord .metricStrip {
+    padding-block: 12px;
+  }
+
+  .studentRecord .metricStrip > div,
+  .studentRecord .metricStrip > button {
+    padding: 8px;
+  }
+
+  .studentRecord .metricStrip > .studentRecordBalance {
+    grid-column: 1 / -1;
+  }
+
+  .studentRecord .metricStrip > :nth-child(even) {
+    border-left: 0;
+  }
+
+  .studentRecord .metricStrip > :nth-child(2n + 3) {
+    border-left: 1px solid var(--border);
+  }
+
+  .studentRecord .sectionTabs {
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+
+  .studentRecord .sectionTabs button {
+    font-size: 14px;
+    padding: 10px;
+  }
+
+  .studentInvoiceAmounts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .studentInvoiceAmounts > div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .studentInvoiceAmounts dd {
+    margin: 0;
+    text-align: right;
+  }
+
+  .studentInvoiceActions {
+    display: grid;
+    gap: 8px;
+  }
+
+  .studentInvoiceActions button,
+  .studentMonthNavigation > button,
+  .studentMonthNavigation summary,
+  .studentHistoryFilters button {
+    min-height: 44px;
+  }
+
+  .studentInvoicePayments li {
+    font-size: 14px;
+    gap: 8px;
+  }
+
+  .studentHistoryList li {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    column-gap: 8px;
+  }
+
+  .studentHistoryEvent {
+    grid-column: 1 / span 2;
+    grid-row: 2;
+  }
+
+  .studentHistoryAmount {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .studentHistoryActions {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+  }
 }

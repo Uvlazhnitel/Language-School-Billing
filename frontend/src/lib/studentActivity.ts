@@ -1,7 +1,10 @@
 import type { EnrollmentDTO, InvoiceListItem, PaymentDTO } from "./api";
 import type { TranslateFn } from "./i18n";
 
+export type StudentActivityKind = "payment" | "invoice" | "course";
+
 type HistoryEvent = {
+  kind: StudentActivityKind;
   key: string;
   when: string;
   title: string;
@@ -15,7 +18,6 @@ type HistoryInput = {
   enrollments: EnrollmentDTO[];
   payments: PaymentDTO[];
   invoices: InvoiceListItem[];
-  paymentMethodLabel: (method: string) => string;
   invoiceStatusLabel: (status: string) => string;
   t: TranslateFn;
 };
@@ -24,15 +26,15 @@ export function buildStudentActivity({
   enrollments,
   payments,
   invoices,
-  paymentMethodLabel,
   invoiceStatusLabel,
   t,
 }: HistoryInput): HistoryEvent[] {
   const events: HistoryEvent[] = [
-    ...payments.map((payment) => ({
+    ...payments.map<HistoryEvent>((payment) => ({
+      kind: "payment",
       key: `payment-${payment.id}`,
       when: payment.paidAt,
-      title: paymentMethodLabel(payment.method),
+      title: t("studentFinance.historyPayment"),
       detail: payment.note,
       amount: payment.amount,
       invoiceId: payment.invoiceId,
@@ -40,7 +42,8 @@ export function buildStudentActivity({
     })),
     ...invoices
       .filter((invoice) => invoice.eventDate)
-      .map((invoice) => ({
+      .map<HistoryEvent>((invoice) => ({
+        kind: "invoice",
         key: `invoice-${invoice.id}`,
         when: invoice.eventDate,
         title: t("work.invoiceUpdated"),
@@ -50,7 +53,8 @@ export function buildStudentActivity({
       })),
     ...enrollments
       .filter((enrollment) => enrollment.createdAt)
-      .map((enrollment) => ({
+      .map<HistoryEvent>((enrollment) => ({
+        kind: "course",
         key: `enrollment-${enrollment.id}`,
         when: enrollment.createdAt,
         title: t("work.enrolled"),

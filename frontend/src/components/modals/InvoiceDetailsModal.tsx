@@ -1,3 +1,4 @@
+import { canPayInvoice } from "../../lib/invoiceUi";
 import type { InvoiceDTO } from "../../lib/invoices";
 import type { InvoiceSummaryDTO } from "../../lib/payments";
 import type { TranslateFn } from "../../lib/i18n";
@@ -43,8 +44,6 @@ export function InvoiceDetailsModal({
   canSendEmail,
   t,
 }: InvoiceDetailsModalProps) {
-  const isFullyPaid =
-    summary ? summary.remaining <= 0 : invoice.status === "paid" || invoice.status === "paid_pending_pdf";
   const emailStatusLabel =
     invoice.emailCommunicationStatus === "failed"
       ? t("msg.invoiceEmailStatusFailed")
@@ -176,7 +175,7 @@ export function InvoiceDetailsModal({
           {invoice.status !== "draft" && canSendEmail && (
             <button onClick={() => void onSendEmail(invoice.id)}>{t("button.sendEmail")}</button>
           )}
-          {invoice.status !== "draft" && !isFullyPaid && (
+          {summary && canPayInvoice(invoice.status, summary.remaining) && (
             <button onClick={onAddPayment}>{t("button.recordPayment")}</button>
           )}
           {invoice.canReopenDraft === true && (

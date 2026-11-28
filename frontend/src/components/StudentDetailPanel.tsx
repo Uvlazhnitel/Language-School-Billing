@@ -1,5 +1,10 @@
 import { formatOptionalMoney } from "../lib/appUi";
-import { buildStudentActivity } from "../lib/studentActivity";
+import {
+  addCalendarMonths,
+  currentCalendarMonth,
+  sameCalendarMonth,
+  type CalendarMonth,
+} from "../lib/calendarDate";
 import { useState } from "react";
 import type {
   StudentDTO,
@@ -10,7 +15,8 @@ import type {
 } from "../lib/api";
 import type { TranslateFn, UiLocale } from "../lib/i18n";
 import { StudentEnrollments } from "./StudentEnrollments";
-import { PeriodPicker } from "./PeriodPicker";
+import { StudentInvoiceSection } from "./StudentInvoiceSection";
+import { StudentHistory } from "./StudentHistory";
 
 type Props = {
   student: StudentDTO;
@@ -21,6 +27,9 @@ type Props = {
   payments: PaymentDTO[];
   locale: UiLocale;
   months: string[];
+  period: CalendarMonth;
+  onPeriodChange: (period: CalendarMonth) => void;
+  openingPayment: boolean;
   t: TranslateFn;
   formatEUR: (amount: number) => string;
   payerRoleLabel: (role: string) => string;
@@ -31,6 +40,7 @@ type Props = {
   onBack: () => void;
   onRetry: () => void;
   onPay: () => void;
+  onPayInvoice: (id: number) => void;
   onEditStudent: () => void;
   onAddEnrollment: () => void;
   onToggleActive: () => void;
@@ -47,24 +57,14 @@ type Props = {
 };
 
 export function StudentDetailPanel(props: Props) {
-  const { student, t, formatEUR, balance } = props;
-  const today = new Date();
-  const current = { year: today.getFullYear(), month: today.getMonth() + 1 };
-  const prevDate = new Date(current.year, current.month - 2, 1);
-  const previous = { year: prevDate.getFullYear(), month: prevDate.getMonth() + 1 };
-  const [period, setPeriod] = useState(current);
+  const { student, t, formatEUR, balance, period, onPeriodChange } = props;
+  const current = currentCalendarMonth();
+  const previous = addCalendarMonths(current, -1);
   const [section, setSection] = useState<"overview" | "finance" | "courses" | "history">("finance");
-  const invoiceFor = (value: typeof current) =>
-    props.invoices.find((i) => i.year === value.year && i.month === value.month);
-  const remainingForPeriod = (value: typeof current) => {
-    const invoice = invoiceFor(value);
-    return invoice ? formatOptionalMoney(invoice.remaining, formatEUR) : formatEUR(0);
-  };
-  const invoice = invoiceFor(period);
-  const activeInvoice = invoice && invoice.status !== "draft" && invoice.status !== "canceled";
-  const linked = invoice ? props.payments.filter((x) => x.invoiceId === invoice.id) : [];
-  const date = (value: string) =>
-    new Intl.DateTimeFormat(props.locale, { timeZone: "UTC" }).format(new Date(value));
+  const invoiceFor = (value: CalendarMonth) =>
+    props.invoices.find((invoice) => sameCalendarMonth(invoice, value));
+  const displayDate = new Intl.DateTimeFormat(props.locale, { timeZone: "UTC" });
+  const formatDate = (value: string) => displayDate.format(new Date(value));
   const active = props.enrollments.filter((e) => e.isActive !== false);
   const metrics = (label: string, value: string) => (
     <div>
@@ -72,12 +72,10 @@ export function StudentDetailPanel(props: Props) {
       <strong>{value}</strong>
     </div>
   );
-  const openPeriod = (value: typeof current) => {
-    setPeriod(value);
+  const openPeriod = (value: CalendarMonth) => {
+    onPeriodChange(value);
     setSection("finance");
   };
-  const unallocatedCredit = balance?.unallocatedCredit ?? 0;
-  const events = section === "history" ? buildStudentActivity(props) : [];
   return (
     <article className="studentRecord">
       <button className="backLink" onClick={props.onBack}>
@@ -97,8 +95,8 @@ export function StudentDetailPanel(props: Props) {
           )}
         </div>
         <div className="recordActions">
-          <button className="btnPrimary" onClick={props.onPay}>
-            {t("button.takePayment")}
+          <button disabled={props.openingPayment} onClick={props.onPay}>
+            {t("studentFinance.payGeneral")}
           </button>
           <button onClick={props.onEditStudent}>{t("button.edit")}</button>
           {student.isActive && (
@@ -132,18 +130,44 @@ export function StudentDetailPanel(props: Props) {
       ) : (
         <>
           <div className="metricStrip">
+            <div
+              className="studentRecordBalance"
+              data-balance-sign={
+                balance.balance < 0 ? "negative" : balance.balance > 0 ? "positive" : "zero"
+              }
+            >
+              <span>{t("label.balance")}</span>
+              <strong>{formatEUR(balance.balance)}</strong>
+            </div>
             {metrics(t("work.totalDebt"), formatEUR(balance.debt))}
-            {[current, previous].map((value) => (
-              <button key={value.month} onClick={() => openPeriod(value)}>
-                <span>
-                  {props.months[value.month - 1]} {value.year}
-                </span>
-                <strong>{remainingForPeriod(value)}</strong>
-              </button>
-            ))}
+            {[current, previous].map((value) => {
+              const invoice = invoiceFor(value);
+              const status = !invoice
+                ? t("studentFinance.noInvoice")
+                : invoice.status === "draft" || invoice.status === "canceled"
+                  ? props.invoiceStatusLabel(invoice.status)
+                  : undefined;
+              return (
+                <button
+                  className="studentPeriodShortcut"
+                  key={value.month}
+                  aria-pressed={section === "finance" && sameCalendarMonth(period, value)}
+                  onClick={() => openPeriod(value)}
+                >
+                  <span>
+                    {props.months[value.month - 1]} {value.year}
+                  </span>
+                  {status ? (
+                    <span className="studentPeriodStatus">{status}</span>
+                  ) : (
+                    <strong>{formatOptionalMoney(invoice?.remaining, formatEUR)}</strong>
+                  )}
+                </button>
+              );
+            })}
             {metrics(
               t("label.lastPayment"),
-              props.payments[0] ? date(props.payments[0].paidAt) : "—"
+              props.payments[0] ? formatDate(props.payments[0].paidAt) : "—"
             )}
           </div>
           <nav className="sectionTabs">
@@ -158,109 +182,13 @@ export function StudentDetailPanel(props: Props) {
             ))}
           </nav>
           {section === "finance" && (
-            <section className="recordSection">
-              <div className="periodLine">
-                <span>{t("work.period")}</span>
-                <PeriodPicker
-                  {...period}
-                  months={props.months}
-                  t={t}
-                  onChange={(year, month) => setPeriod({ year, month })}
-                />
-                <button onClick={() => openPeriod(current)}>{t("work.current")}</button>
-                <button onClick={() => openPeriod(previous)}>{t("work.previous")}</button>
-              </div>
-              {unallocatedCredit > 0 && (
-                <p>
-                  {t("work.unallocated")} <strong>{formatEUR(unallocatedCredit)}</strong>
-                </p>
-              )}
-              {activeInvoice && invoice && (
-                <div className="metricStrip compact">
-                  {metrics(t("work.invoiced"), formatEUR(invoice.total))}
-                  {metrics(t("work.linked"), formatOptionalMoney(invoice.paid, formatEUR))}
-                  {metrics(t("field.remaining"), formatOptionalMoney(invoice.remaining, formatEUR))}
-                </div>
-              )}
-              {!activeInvoice && <p>{t("work.noInvoice")}</p>}
-              {invoice && (
-                <div className="tableWrap invoiceEntry">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>{t("work.invoice")}</th>
-                        <th>{t("field.period")}</th>
-                        <th>{t(invoice.status === "draft" ? "work.draft" : "field.amount")}</th>
-                        <th>{t("label.paid")}</th>
-                        <th>{t("field.remaining")}</th>
-                        <th>{t("field.status")}</th>
-                        <th></th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr>
-                        <td>{invoice.number || "#" + invoice.id}</td>
-                        <td>
-                          {props.months[invoice.month - 1]} {invoice.year}
-                        </td>
-                        <td>{formatEUR(invoice.total)}</td>
-                        <td>
-                          {activeInvoice ? formatOptionalMoney(invoice.paid, formatEUR) : "—"}
-                        </td>
-                        <td>
-                          {activeInvoice ? formatOptionalMoney(invoice.remaining, formatEUR) : "—"}
-                        </td>
-                        <td>
-                          <span className={"statusPill statusPill--" + invoice.status}>
-                            {props.invoiceStatusLabel(invoice.status)}
-                          </span>
-                        </td>
-                        <td>
-                          <button onClick={() => props.onOpenInvoice(invoice.id)}>
-                            {t("button.open")}
-                          </button>
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-              )}
-              {activeInvoice && (
-                <>
-                  <h3>{t("work.linkedPayments")}</h3>
-                  {linked.length === 0 ? (
-                    <p>{t("msg.noPayments")}</p>
-                  ) : (
-                    <table>
-                      <thead>
-                        <tr>
-                          <th>{t("work.paidAt")}</th>
-                          <th>{t("field.method")}</th>
-                          <th>{t("field.amount")}</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {linked.map((pay) => (
-                          <tr key={pay.id}>
-                            <td>{date(pay.paidAt)}</td>
-                            <td>{props.paymentMethodLabel(pay.method)}</td>
-                            <td>{formatEUR(pay.amount)}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  )}
-                </>
-              )}
-              <details className="accountTotals">
-                <summary>{t("work.accountTotals")}</summary>
-                <div className="metricStrip compact">
-                  {metrics(t("work.invoiced"), formatEUR(balance.totalInvoiced))}
-                  {metrics(t("label.paid"), formatEUR(balance.totalPaid))}
-                  {metrics(t("label.balance"), formatEUR(balance.balance))}
-                </div>
-              </details>
-            </section>
+            <StudentInvoiceSection
+              {...props}
+              invoice={invoiceFor(period)}
+              balance={balance}
+              onChange={onPeriodChange}
+              formatDate={formatDate}
+            />
           )}
           {section === "overview" && (
             <dl className="contactList">
@@ -285,34 +213,7 @@ export function StudentDetailPanel(props: Props) {
             </dl>
           )}
           {section === "courses" && <StudentEnrollments {...props} />}
-          {section === "history" && (
-            <div className="eventList">
-              {!events.length && <p>{t("msg.studentHistoryEmpty")}</p>}
-              {events.map((event) => (
-                <div key={event.key}>
-                  <time>{date(event.when)}</time>
-                  <span>
-                    <strong>{event.title}</strong>
-                    <small>{event.detail}</small>
-                  </span>
-                  <b>{event.amount !== undefined && formatEUR(event.amount)}</b>
-                  {event.invoiceId && (
-                    <button onClick={() => props.onOpenInvoice(event.invoiceId!)}>
-                      {t("work.invoice")} #{event.invoiceId}
-                    </button>
-                  )}
-                  {event.payment && props.onDeletePayment && (
-                    <button
-                      disabled={props.deletingPaymentId === event.payment.id}
-                      onClick={() => props.onDeletePayment?.(event.payment!)}
-                    >
-                      {t("button.delete")}
-                    </button>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
+          {section === "history" && <StudentHistory {...props} formatDate={formatDate} />}
         </>
       )}
     </article>
