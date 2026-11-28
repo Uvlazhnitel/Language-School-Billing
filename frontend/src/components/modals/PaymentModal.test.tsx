@@ -5,7 +5,10 @@ import { createTranslator } from "../../lib/i18n";
 
 describe("payment modal", () => {
   const props = {
-    studentId: 1,
+    method: "cash" as const,
+    date: "2026-10-01",
+    onMethodChange: vi.fn(),
+    onDateChange: vi.fn(),
     studentName: "Student",
     invoiceId: null,
     amount: "10",
@@ -21,7 +24,9 @@ describe("payment modal", () => {
       const t = createTranslator(locale);
       const html = renderToStaticMarkup(<PaymentModal {...props} saving t={t} />);
       expect(html).toContain('aria-busy="true"');
-      expect(html.match(/disabled=""/g)).toHaveLength(5);
+      expect(html).toContain('<fieldset disabled=""');
+      expect(html).toContain(t("payment.bank"));
+      expect(html).toContain('value="2026-10-01"');
       expect(html).toContain(t("button.savingPayment"));
       expect(html).not.toContain("button.savingPayment");
     }
@@ -30,15 +35,16 @@ describe("payment modal", () => {
     const html = renderToStaticMarkup(
       <PaymentModal {...props} saving={false} t={createTranslator("en-US")} />
     );
-    expect(html.match(/disabled=""/g)).toHaveLength(1);
+    expect(html).not.toContain("<fieldset disabled");
     expect(html).toContain("Record payment");
   });
-  it("ignores backdrop clicks while saving and closes when idle", () => {
-    const onCancel = vi.fn();
+  it("distinguishes invoice allocation from general payment", () => {
     const t = createTranslator("en-US");
-    PaymentModal({ ...props, saving: true, onCancel, t })?.props.onClick();
-    expect(onCancel).not.toHaveBeenCalled();
-    PaymentModal({ ...props, saving: false, onCancel, t })?.props.onClick();
-    expect(onCancel).toHaveBeenCalledOnce();
+    const html = renderToStaticMarkup(
+      <PaymentModal {...props} invoiceLabel="LS-14" remaining="€20" saving={false} t={t} />
+    );
+    expect(html).toContain("LS-14");
+    expect(html).toContain("€20");
+    expect(html).not.toContain(t("work.allocation"));
   });
 });

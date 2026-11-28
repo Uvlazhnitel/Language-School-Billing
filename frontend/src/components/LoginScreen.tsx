@@ -34,7 +34,6 @@ export function LoginScreen(props: LoginScreenProps) {
   return (
     <div className="authShell">
       <section className="authCard">
-        <div className="workspaceEyebrow">{t("auth.eyebrow")}</div>
         <h1>{t("auth.title")}</h1>
         <p className="authCopy">{t("auth.subtitle")}</p>
 

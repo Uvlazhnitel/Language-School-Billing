@@ -13,6 +13,7 @@ type CourseCatalogProps = {
   canDeleteCourses: boolean;
   courseTypeLabel: (type: string) => string;
   formatEUR: (value: number) => string;
+  onRoster?: (course: CourseDTO) => void;
   onEditCourse: (course: CourseDTO) => void;
   onDeleteCourse: (id: number) => void | Promise<void>;
   t: TranslateFn;
@@ -25,6 +26,7 @@ export function CourseCatalog({
   canDeleteCourses,
   courseTypeLabel,
   formatEUR,
+  onRoster,
   onEditCourse,
   onDeleteCourse,
   t,
@@ -100,6 +102,9 @@ export function CourseCatalog({
                             {formatEUR(course.subscriptionPrice)}
                           </td>
                           <td className="courseVariantActions">
+                            {onRoster && (
+                              <button onClick={() => onRoster(course)}>{t("work.roster")}</button>
+                            )}
                             <button type="button" onClick={() => onEditCourse(course)}>
                               {t("button.edit")}
                             </button>

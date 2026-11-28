@@ -1,83 +1,119 @@
+import { useEffect, useRef } from "react";
+import type { PaymentMethod } from "../../lib/api";
 import type { TranslateFn } from "../../lib/i18n";
 
 type PaymentModalProps = {
-  studentId: number;
   studentName: string;
-  invoiceId: number | null;
+  invoiceLabel?: string;
+  remaining?: string;
+  max?: number;
+  error?: string;
   amount: string;
+  method: PaymentMethod;
+  date: string;
   saving: boolean;
   note: string;
   onAmountChange: (value: string) => void;
+  onMethodChange: (method: PaymentMethod) => void;
+  onDateChange: (date: string) => void;
   onNoteChange: (value: string) => void;
   onCancel: () => void;
   onSubmit: () => void;
   t: TranslateFn;
 };
 
-export function PaymentModal({
-  studentId,
-  studentName,
-  invoiceId,
-  amount,
-  saving,
-  note,
-  onAmountChange,
-  onNoteChange,
-  onCancel,
-  onSubmit,
-  t,
-}: PaymentModalProps) {
-  if (studentId <= 0) return null;
-
+export function PaymentModal(props: PaymentModalProps) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const node = dialog.current;
+    node?.showModal();
+    return () => node?.close();
+  }, []);
+  const { t, saving } = props;
   return (
-    <div
-      className="modal"
-      onClick={() => {
-        if (!saving) onCancel();
+    <dialog
+      className="paymentDialog"
+      ref={dialog}
+      aria-labelledby="payment-title"
+      onCancel={(event) => {
+        event.preventDefault();
+        if (!saving) props.onCancel();
       }}
     >
-      <div className="modalBody" aria-busy={saving} onClick={(e) => e.stopPropagation()}>
-        <h3>{t("modal.paymentTitle")}</h3>
-        <div className="formRow">
-          <label>{t("tabs.students")}</label>
-          <input value={studentName} disabled />
-        </div>
-        {invoiceId && (
-          <div className="formRow">
-            <label>{t("field.course")}</label>
-            <input value={`Счёт #${invoiceId}`} disabled />
+      <form
+        aria-busy={saving}
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!saving) props.onSubmit();
+        }}
+      >
+        <h2 id="payment-title">{t("button.takePayment")}</h2>
+        <p className="paymentRecipient">{props.studentName}</p>
+        <p className="formHint">
+          {props.invoiceLabel
+            ? [
+                t("work.invoice") + " " + props.invoiceLabel,
+                t("field.remaining") + " " + props.remaining,
+              ].join(" · ")
+            : t("work.allocation")}
+        </p>
+        <fieldset disabled={saving}>
+          <label>
+            {t("field.amount")} (EUR)
+            <input
+              type="number"
+              inputMode="decimal"
+              max={props.max}
+              min="0.01"
+              step="0.01"
+              required
+              autoFocus
+              value={props.amount}
+              onFocus={(event) => event.target.select()}
+              onChange={(event) => props.onAmountChange(event.target.value)}
+            />
+          </label>
+          <label>
+            {t("field.method")}
+            <select
+              value={props.method}
+              onChange={(event) => props.onMethodChange(event.target.value as PaymentMethod)}
+            >
+              <option value="cash">{t("payment.cash")}</option>
+              <option value="bank">{t("payment.bank")}</option>
+            </select>
+          </label>
+          <label>
+            {t("work.paidAt")}
+            <input
+              type="date"
+              value={props.date}
+              required
+              onChange={(event) => props.onDateChange(event.target.value)}
+            />
+          </label>
+          <label>
+            {t("field.note")}
+            <input
+              value={props.note}
+              onChange={(event) => props.onNoteChange(event.target.value)}
+            />
+          </label>
+          {props.error && (
+            <p role="alert" className="authError">
+              {props.error}
+            </p>
+          )}
+          <div className="modalActions">
+            <button type="button" onClick={props.onCancel}>
+              {t("button.cancel")}
+            </button>
+            <button type="submit" className="btnPrimary">
+              {t(saving ? "button.savingPayment" : "button.recordPayment")}
+            </button>
           </div>
-        )}
-        <div className="formRow">
-          <label>{t("field.amount")} (EUR):</label>
-          <input
-            disabled={saving}
-            type="number"
-            step="0.01"
-            value={amount}
-            onChange={(e) => onAmountChange(e.target.value)}
-            autoFocus
-          />
-        </div>
-        <div className="formRow">
-          <label>{t("field.note")}:</label>
-          <input
-            disabled={saving}
-            type="text"
-            value={note}
-            onChange={(e) => onNoteChange(e.target.value)}
-            placeholder={t("field.note")}
-          />
-        </div>
-        <div className="modalActions">
-          <button disabled={saving} onClick={onCancel}>
-            {t("button.cancel")}
-          </button>
-          <button className="btnPrimary" disabled={saving} onClick={onSubmit}>
-            {t(saving ? "button.savingPayment" : "button.recordPayment")}
-          </button>
-        </div>
-      </div>
-    </div>
+        </fieldset>
+      </form>
+    </dialog>
   );
 }

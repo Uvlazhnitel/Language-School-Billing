@@ -1,12 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import { buildStudentActivity } from "./studentActivity";
-import { createTranslator, getMonthNames } from "./i18n";
+import { createTranslator } from "./i18n";
 
 describe("studentActivity", () => {
-  it("uses real enrollment and invoice dates in CRM timeline", () => {
+  it("uses real enrollment and invoice dates in chronological order", () => {
     const t = createTranslator("ru-RU");
-    const months = getMonthNames("ru-RU");
 
     const items = buildStudentActivity({
       enrollments: [
@@ -28,8 +27,7 @@ describe("studentActivity", () => {
         },
       ],
       payments: [],
-      debts: [],
-      monthInvoices: [
+      invoices: [
         {
           id: 5,
           version: 2,
@@ -45,14 +43,13 @@ describe("studentActivity", () => {
           emailCommunicationStatus: "not_sent",
         },
       ],
-      months,
       paymentMethodLabel: (method) => method,
-      billingModeLabel: (mode) => mode,
+      invoiceStatusLabel: (mode) => mode,
       t,
     });
 
-    expect(items.find((item) => item.kind === "enrollment")?.date).toBe("2026-06-03T11:15:00Z");
-    expect(items.find((item) => item.kind === "invoice")?.date).toBe("2026-06-02T09:30:00Z");
-    expect(items.some((item) => item.date.startsWith("9999-"))).toBe(false);
+    expect(items[0]?.when).toBe("2026-06-03T11:15:00Z");
+    expect(items[1]?.when).toBe("2026-06-02T09:30:00Z");
+    expect(items.some((item) => item.when.startsWith("9999-"))).toBe(false);
   });
 });

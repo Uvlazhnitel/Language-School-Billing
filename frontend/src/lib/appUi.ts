@@ -48,6 +48,7 @@ export type AppTabId =
   | "enrollments"
   | "attendance"
   | "invoice"
+  | "payments"
   | "debtors"
   | "audit"
   | "settings";
@@ -123,20 +124,6 @@ export function invoiceStatusLabel(status: string, t: TranslateFn): string {
   }
 }
 
-export function buildTabMeta(t: TranslateFn): Record<AppTabId, { eyebrow: string; title: string }> {
-  return {
-    dashboard: { eyebrow: t("eyebrow.dashboard"), title: t("title.dashboard") },
-    students: { eyebrow: t("eyebrow.students"), title: t("title.students") },
-    courses: { eyebrow: t("eyebrow.courses"), title: t("title.courses") },
-    enrollments: { eyebrow: t("eyebrow.students"), title: t("button.manageEnrollments") },
-    attendance: { eyebrow: t("eyebrow.attendance"), title: t("title.attendance") },
-    invoice: { eyebrow: t("eyebrow.invoice"), title: t("title.invoice") },
-    debtors: { eyebrow: t("eyebrow.debtors"), title: t("title.debtors") },
-    audit: { eyebrow: t("eyebrow.audit"), title: t("title.audit") },
-    settings: { eyebrow: t("eyebrow.settings"), title: t("title.settings") },
-  };
-}
-
 export function numOrZero(s: string): number {
   if (s.trim() === "") return 0;
   const n = Number(s);
@@ -160,6 +147,10 @@ export function normalizeMoneyInput(value: string): string | null {
   if (normalized === "") return "";
   if (/^\d+(\.\d{0,2})?$/.test(normalized)) return normalized;
   return null;
+}
+
+export function formatOptionalMoney(value: number | undefined, format: (amount: number) => string) {
+  return value === undefined ? "—" : format(value);
 }
 
 export function formatEUR(value: number): string {

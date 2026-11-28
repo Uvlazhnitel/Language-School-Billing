@@ -1,3 +1,4 @@
+import { formatOptionalMoney } from "../lib/appUi";
 import { useTableSort } from "../hooks/useTableSort";
 import { SortableHeader, TableSortTools } from "../components/SortableHeader";
 import { invoiceSortColumns } from "../lib/tableSortColumns";
@@ -35,7 +36,6 @@ type InvoicesScreenProps = {
 };
 
 export function InvoicesScreen({
-  currentMonthLabel,
   status,
   query,
   loading,
@@ -110,14 +110,6 @@ export function InvoicesScreen({
 
   return (
     <>
-      <div className="sectionBanner">
-        <div>
-          <div className="dashboardCardEyebrow">{t("msg.billing")}</div>
-          <strong>{currentMonthLabel}</strong>
-          <span className="mutedInline">{t("title.invoice")}</span>
-        </div>
-      </div>
-
       <FilterToolbar
         search={
           <input
@@ -134,6 +126,7 @@ export function InvoicesScreen({
             <option value="issued">{t("filter.selectStatusIssued")}</option>
             <option value="paid_pending_pdf">{t("filter.selectStatusPaidPendingPdf")}</option>
             <option value="paid">{t("filter.selectStatusPaid")}</option>
+            <option value="canceled">{t("status.canceled")}</option>
             <option value="all">{t("filter.selectStatusAll")}</option>
           </select>
         }
@@ -180,6 +173,8 @@ export function InvoicesScreen({
               <SortableHeader sorting={sorting} column="student" t={t} />
               <SortableHeader sorting={sorting} column="period" t={t} />
               <SortableHeader sorting={sorting} column="total" t={t} align="right" />
+              <th>{t("label.paid")}</th>
+              <th>{t("field.remaining")}</th>
               <SortableHeader sorting={sorting} column="status" t={t} />
               <SortableHeader sorting={sorting} column="number" t={t} />
               <th></th>
@@ -202,6 +197,16 @@ export function InvoicesScreen({
                     {months[item.month - 1]} {item.year}
                   </td>
                   <td style={{ textAlign: "right" }}>{formatEUR(item.total)}</td>
+                  <td>
+                    {item.status === "draft" || item.status === "canceled"
+                      ? "—"
+                      : formatOptionalMoney(item.paid, formatEUR)}
+                  </td>
+                  <td>
+                    {item.status === "draft" || item.status === "canceled"
+                      ? "—"
+                      : formatOptionalMoney(item.remaining, formatEUR)}
+                  </td>
                   <td>
                     <span className={`statusPill statusPill--${item.status}`}>
                       {invoiceStatusLabel(item.status)}

@@ -1,8 +1,9 @@
+import { formatOptionalMoney } from "../lib/appUi";
 import { useTableSort } from "../hooks/useTableSort";
 import { SortableHeader, TableSortTools } from "../components/SortableHeader";
 import { debtorSortColumns } from "../lib/tableSortColumns";
 import type { DebtorDTO } from "../lib/payments";
-import { buildDebtorActionQueue } from "../lib/studentActivity";
+import type { InvoiceListItem } from "../lib/api";
 import { filterDebtorsByActivity, type DebtorActivityFilter } from "../lib/debtorFilters";
 import { EmptyState } from "../components/EmptyState";
 import type { TranslateFn } from "../lib/i18n";
@@ -10,15 +11,13 @@ import type { TranslateFn } from "../lib/i18n";
 type DebtorsScreenProps = {
   loading: boolean;
   debtors: DebtorDTO[];
-  recentPayments: Array<{ studentId: number }>;
+  periodInvoices: InvoiceListItem[] | null;
+  onInvoice: (id: number) => void;
   formatEUR: (value: number) => string;
   onRefresh: () => void;
   onOpenStudent: (studentId: number) => void | Promise<void>;
-  onOpenPaymentForStudent: (studentId: number) => void;
   onOpenPaymentForDebtor: (debtor: DebtorDTO) => void;
   onOpenDebtDetails: (debtor: DebtorDTO) => void;
-  onCopyDebtForStudentRu: (studentId: number) => void | Promise<void>;
-  onCopyDebtForStudentLv: (studentId: number) => void | Promise<void>;
   onCopyDebtForDebtorRu: (debtor: DebtorDTO) => void | Promise<void>;
   onCopyDebtForDebtorLv: (debtor: DebtorDTO) => void | Promise<void>;
   t: TranslateFn;
@@ -29,15 +28,13 @@ type DebtorsScreenProps = {
 export function DebtorsScreen({
   loading,
   debtors,
-  recentPayments,
+  periodInvoices,
+  onInvoice,
   formatEUR,
   onRefresh,
   onOpenStudent,
-  onOpenPaymentForStudent,
   onOpenPaymentForDebtor,
   onOpenDebtDetails,
-  onCopyDebtForStudentRu,
-  onCopyDebtForStudentLv,
   onCopyDebtForDebtorRu,
   onCopyDebtForDebtorLv,
   t,
@@ -49,14 +46,10 @@ export function DebtorsScreen({
     direction: "desc",
   });
   const visibleDebtors = filterDebtorsByActivity(debtors, activityFilter);
-  const actionQueue = buildDebtorActionQueue(visibleDebtors, recentPayments, t);
+  const byStudent = new Map(periodInvoices?.map((i) => [i.studentId, i]));
   return (
     <>
       <div className="sectionBanner">
-        <div>
-          <div className="dashboardCardEyebrow">{t("msg.collection")}</div>
-          <strong>{t("label.needsAction")}</strong>
-        </div>
         <div className="sectionBannerActions">
           <label className="debtorActivityFilter">
             <span>{t("filter.debtorActivity")}</span>
@@ -77,63 +70,6 @@ export function DebtorsScreen({
         </div>
       </div>
 
-      {!loading && actionQueue.length > 0 && (
-        <div className="detailCard detailCard--wide actionQueuePanel">
-          <div className="detailCardHeader">
-            <h3>{t("label.needsAction")}</h3>
-            <span className="statusPill warning">
-              {t("msg.queueCount", { count: actionQueue.length })}
-            </span>
-          </div>
-          <div className="actionQueueList">
-            {actionQueue.map((item) => (
-              <div key={item.studentId} className="actionQueueItem">
-                <div>
-                  <div className="debtorIdentity">
-                    <strong>{item.studentName}</strong>
-                    <span className={`statusPill ${item.isActive ? "success" : "warning"}`}>
-                      {t(item.isActive ? "status.active" : "status.inactive")}
-                    </span>
-                  </div>
-                  <span>{item.subtitle}</span>
-                </div>
-                <div className="actionQueueMeta">
-                  <strong>{formatEUR(item.debt)}</strong>
-                  <div className="actionQueueActions">
-                    <button
-                      className="workspaceActionButton workspaceActionButtonPrimary"
-                      onClick={() => onOpenPaymentForStudent(item.studentId)}
-                    >
-                      {t("button.takePayment")}
-                    </button>
-                    <button
-                      className="secondaryActionButton"
-                      onClick={() => void onOpenStudent(item.studentId)}
-                    >
-                      {t("button.card")}
-                    </button>
-                    <div className="actionQueueSecondaryGroup">
-                      <button
-                        className="secondaryActionButton secondaryActionButton--mini"
-                        onClick={() => void onCopyDebtForStudentRu(item.studentId)}
-                      >
-                        RU
-                      </button>
-                      <button
-                        className="secondaryActionButton secondaryActionButton--mini"
-                        onClick={() => void onCopyDebtForStudentLv(item.studentId)}
-                      >
-                        LV
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
       <TableSortTools sorting={sorting} t={t} />
       {loading ? (
         <div>{t("label.loading")}</div>
@@ -152,6 +88,7 @@ export function DebtorsScreen({
             <tr>
               <SortableHeader sorting={sorting} column="student" t={t} align="left" />
               <SortableHeader sorting={sorting} column="debt" t={t} align="right" />
+              <th>{t("work.periodDebt")}</th>
               <SortableHeader sorting={sorting} column="total" t={t} align="right" />
               <SortableHeader sorting={sorting} column="paid" t={t} align="right" />
               <th></th>
@@ -175,8 +112,22 @@ export function DebtorsScreen({
                       </span>
                     </div>
                   </td>
-                  <td style={{ textAlign: "right", fontWeight: "bold", color: "#d32f2f" }}>
+                  <td style={{ textAlign: "right", fontWeight: "bold" }}>
                     {formatEUR(debtor.debt)}
+                  </td>
+                  <td>
+                    {byStudent.has(debtor.studentId) ? (
+                      <button
+                        className="linkButton"
+                        onClick={() => onInvoice(byStudent.get(debtor.studentId)!.id)}
+                      >
+                        {formatOptionalMoney(byStudent.get(debtor.studentId)!.remaining, formatEUR)}
+                      </button>
+                    ) : periodInvoices ? (
+                      formatEUR(0)
+                    ) : (
+                      "—"
+                    )}
                   </td>
                   <td style={{ textAlign: "right" }}>{formatEUR(debtor.totalInvoiced)}</td>
                   <td style={{ textAlign: "right" }}>{formatEUR(debtor.totalPaid)}</td>
@@ -194,18 +145,23 @@ export function DebtorsScreen({
                       >
                         {t("modal.debtBreakdown")}
                       </button>
-                      <button
-                        className="secondaryActionButton"
-                        onClick={() => void onCopyDebtForDebtorRu(debtor)}
-                      >
-                        {t("button.copyRu")}
-                      </button>
-                      <button
-                        className="secondaryActionButton"
-                        onClick={() => void onCopyDebtForDebtorLv(debtor)}
-                      >
-                        {t("button.copyLv")}
-                      </button>
+                      <details className="overflowActions">
+                        <summary aria-label={t("work.more")}>•••</summary>
+                        <div>
+                          <button
+                            className="secondaryActionButton"
+                            onClick={() => void onCopyDebtForDebtorRu(debtor)}
+                          >
+                            {t("button.copyRu")}
+                          </button>
+                          <button
+                            className="secondaryActionButton"
+                            onClick={() => void onCopyDebtForDebtorLv(debtor)}
+                          >
+                            {t("button.copyLv")}
+                          </button>
+                        </div>
+                      </details>
                     </div>
                   </td>
                 </tr>
@@ -214,10 +170,10 @@ export function DebtorsScreen({
           <tfoot>
             <tr>
               <td style={{ fontWeight: "bold" }}>{t("field.debtEur")}:</td>
-              <td style={{ textAlign: "right", fontWeight: "bold", color: "#d32f2f" }}>
+              <td style={{ textAlign: "right", fontWeight: "bold" }}>
                 {formatEUR(visibleDebtors.reduce((sum, debtor) => sum + debtor.debt, 0))}
               </td>
-              <td colSpan={3}></td>
+              <td colSpan={4}></td>
             </tr>
           </tfoot>
         </table>

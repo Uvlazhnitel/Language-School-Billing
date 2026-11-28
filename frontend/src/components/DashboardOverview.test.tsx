@@ -2,7 +2,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 import { DashboardOverview } from "./DashboardOverview";
-import { buildDashboardTasks } from "./dashboardTasks";
 import type { MonthOverviewDTO, RecentPaymentDTO } from "../lib/dashboard";
 import { createTranslator } from "../lib/i18n";
 
@@ -72,11 +71,12 @@ function renderDashboard(overview: MonthOverviewDTO, recentPayments: RecentPayme
     <DashboardOverview
       overview={overview}
       loading={false}
-      monthLabel="June 2026"
+      debtors={[]}
       t={t}
       formatEUR={(value) => `€${value.toFixed(2)}`}
       paymentMethodLabel={(method) => method}
-      onOpenAttendance={vi.fn()}
+      onOpenStudents={vi.fn()}
+      onOpenPayments={vi.fn()}
       onOpenInvoices={vi.fn()}
       onOpenDebtors={vi.fn()}
       onOpenStudent={vi.fn()}
@@ -86,68 +86,17 @@ function renderDashboard(overview: MonthOverviewDTO, recentPayments: RecentPayme
 }
 
 describe("DashboardOverview", () => {
-  it("renders four compact KPIs and only three recent payments", () => {
+  it("shows cash receipts separately from invoice totals and remaining amounts", () => {
     const markup = renderDashboard(createOverview(), createPayments());
-
-    expect(markup).toContain("Month data incomplete");
-    expect(markup).toContain("Invoices to issue");
-    expect(markup).toContain("Payments this month");
-    expect(markup).toContain("Total debt");
-    expect(markup).toContain("€400.00");
-    expect(markup).toContain("€200.00");
+    for (const label of ["work.issued", "work.received", "work.remaining", "work.activeStudents"])
+      expect(markup).toContain(t(label));
+    for (const amount of ["€800.00", "€400.00", "€120.00"]) expect(markup).toContain(amount);
     expect(markup).toContain("First Student");
-    expect(markup).toContain("Third Student");
-    expect(markup).not.toContain("Fourth Student");
+    expect(markup).not.toContain(t("label.needsAction"));
   });
-
-  it("builds unresolved tasks in workflow order and preserves navigation actions", () => {
-    const onOpenAttendance = vi.fn();
-    const onOpenInvoices = vi.fn();
-    const onOpenDebtors = vi.fn();
-    const tasks = buildDashboardTasks({
-      overview: createOverview(),
-      t,
-      formatEUR: (value) => `€${value.toFixed(2)}`,
-      onOpenAttendance,
-      onOpenInvoices,
-      onOpenDebtors,
-    });
-
-    expect(tasks.map((task) => task.id)).toEqual(["attendance", "invoices", "pdf", "debt"]);
-    tasks[0].onAction();
-    tasks[1].onAction();
-    tasks[2].onAction();
-    tasks[3].onAction();
-    expect(onOpenAttendance).toHaveBeenCalledOnce();
-    expect(onOpenInvoices).toHaveBeenCalledTimes(2);
-    expect(onOpenDebtors).toHaveBeenCalledOnce();
-  });
-
-  it("hides completed tasks and renders one ready state", () => {
-    const markup = renderDashboard(
-      createOverview({
-        monthControlMissing: 0,
-        monthControlFilled: 14,
-        draftInvoices: 0,
-        pendingPdfInvoices: 0,
-        debtorsCount: 0,
-        totalDebt: 0,
-      })
-    );
-
-    expect(markup).toContain("All important tasks are complete");
-    expect(markup).not.toContain("monthly entries still block issuing");
-    expect(markup).not.toContain("draft invoices still need review");
-    expect(markup).not.toContain("invoices still need a ready PDF");
-    expect(markup).not.toContain("students have an outstanding balance");
-  });
-
-  it("does not render the removed expanded dashboard sections", () => {
+  it("renders useful empty states", () => {
     const markup = renderDashboard(createOverview());
-
-    expect(markup).not.toContain("Closing progress");
-    expect(markup).not.toContain("School snapshot");
-    expect(markup).not.toContain("Money breakdown");
-    expect(markup).not.toContain("Email sending");
+    expect(markup).toContain(t("msg.noPayments"));
+    expect(markup).toContain(t("msg.noDebtors"));
   });
 });

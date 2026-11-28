@@ -19,6 +19,7 @@ import {
 } from "../lib/enrollmentTeacherGroups";
 
 type EnrollmentsScreenProps = {
+  formOnly?: boolean;
   loading: boolean;
   enrollments: EnrollmentDTO[];
   studentFilter?: number;
@@ -92,6 +93,7 @@ function saveSelectionPreferences(preferences: EnrollmentSelectionPreferences) {
 }
 
 export function EnrollmentsScreen({
+  formOnly,
   loading,
   enrollments,
   studentFilter,
@@ -252,229 +254,242 @@ export function EnrollmentsScreen({
 
   return (
     <>
-      <FilterToolbar
-        primaryAction={
-          <button className="btnPrimary" onClick={onAddEnrollment}>
-            {t("button.addEnrollment")}
-          </button>
-        }
-        search={
-          <input
-            className="searchField"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder={t("msg.searchPlaceholderEnrollment")}
-            aria-label={t("msg.searchPlaceholderEnrollment")}
-          />
-        }
-        filters={
-          <>
-            <select
-              value={studentFilter ?? ""}
-              onChange={(e) =>
-                onStudentFilterChange(e.target.value ? parseInt(e.target.value, 10) : undefined)
-              }
-            >
-              <option value="">{t("filter.allStudents")}</option>
-              {allStudents.map((student) => (
-                <option key={student.id} value={student.id}>
-                  {student.fullName}
-                </option>
-              ))}
-            </select>
-            <select
-              value={courseFilter ?? ""}
-              onChange={(e) =>
-                onCourseFilterChange(e.target.value ? parseInt(e.target.value, 10) : undefined)
-              }
-            >
-              <option value="">{t("filter.allCourses")}</option>
-              {allCourses.map((course) => (
-                <option key={course.id} value={course.id}>
-                  {courseOptionLabel(course)}
-                </option>
-              ))}
-            </select>
-          </>
-        }
-        hasActiveFilters={hasActiveFilters}
-        onClearFilters={() => {
-          setQuery("");
-          onStudentFilterChange(undefined);
-          onCourseFilterChange(undefined);
-        }}
-        clearLabel={t("button.clearFilters")}
-      />
-
-      <TableSortTools sorting={sorting} t={t} />
-      {loading ? (
-        <div>{t("label.loading")}</div>
-      ) : visibleEnrollments.length === 0 ? (
-        hasActiveFilters ? (
-          <EmptyState
-            title={t("msg.noEnrollmentsSearchTitle")}
-            description={t("msg.noEnrollmentsSearchDescription")}
-            actionLabel={t("button.clearFilters")}
-            onAction={() => {
+      {!formOnly && (
+        <>
+          <FilterToolbar
+            primaryAction={
+              <button className="btnPrimary" onClick={onAddEnrollment}>
+                {t("button.addEnrollment")}
+              </button>
+            }
+            search={
+              <input
+                className="searchField"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder={t("msg.searchPlaceholderEnrollment")}
+                aria-label={t("msg.searchPlaceholderEnrollment")}
+              />
+            }
+            filters={
+              <>
+                <select
+                  value={studentFilter ?? ""}
+                  onChange={(e) =>
+                    onStudentFilterChange(e.target.value ? parseInt(e.target.value, 10) : undefined)
+                  }
+                >
+                  <option value="">{t("filter.allStudents")}</option>
+                  {allStudents.map((student) => (
+                    <option key={student.id} value={student.id}>
+                      {student.fullName}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  value={courseFilter ?? ""}
+                  onChange={(e) =>
+                    onCourseFilterChange(e.target.value ? parseInt(e.target.value, 10) : undefined)
+                  }
+                >
+                  <option value="">{t("filter.allCourses")}</option>
+                  {allCourses.map((course) => (
+                    <option key={course.id} value={course.id}>
+                      {courseOptionLabel(course)}
+                    </option>
+                  ))}
+                </select>
+              </>
+            }
+            hasActiveFilters={hasActiveFilters}
+            onClearFilters={() => {
               setQuery("");
               onStudentFilterChange(undefined);
               onCourseFilterChange(undefined);
             }}
+            clearLabel={t("button.clearFilters")}
           />
-        ) : allStudents.length === 0 ? (
-          <EmptyState
-            title={t("msg.noEnrollmentsNeedStudentsTitle")}
-            description={t("msg.noEnrollmentsNeedStudentsDescription")}
-            actionLabel={t("button.openStudents")}
-            onAction={onOpenStudents}
-          />
-        ) : allCourses.length === 0 ? (
-          <EmptyState
-            title={t("msg.noEnrollmentsNeedCoursesTitle")}
-            description={t("msg.noEnrollmentsNeedCoursesDescription")}
-            actionLabel={t("button.openCourses")}
-            onAction={onOpenCourses}
-          />
-        ) : (
-          <EmptyState
-            title={t("msg.noEnrollmentsTitle")}
-            description={t("msg.noEnrollmentsDescription")}
-            actionLabel={t("button.addEnrollment")}
-            onAction={onAddEnrollment}
-          />
-        )
-      ) : (
-        <div className="enrollmentTeacherList">
-          {teacherGroups.map((teacher) => {
-            const expanded = openTeacherKey === teacher.key;
-            return (
-              <section
-                key={teacher.key}
-                className={`enrollmentTeacherGroup ${
-                  expanded ? "enrollmentTeacherGroup--expanded" : ""
-                }`}
-              >
-                <button
-                  type="button"
-                  className="enrollmentTeacherHeader"
-                  aria-expanded={expanded}
-                  onClick={() => toggleTeacher(teacher.key)}
-                >
-                  <span className="enrollmentTeacherChevron" aria-hidden="true">
-                    {expanded ? "▾" : "▸"}
-                  </span>
-                  <span className="enrollmentTeacherTitle">
-                    <strong>{teacher.teacherName}</strong>
-                    <span>
-                      {t("msg.teacherEnrollmentSummary", {
-                        courses: teacher.courses.length,
-                        students: teacher.studentCount,
-                      })}
-                    </span>
-                  </span>
-                </button>
 
-                {expanded && (
-                  <div className="enrollmentTeacherContent">
-                    <div className="enrollmentCourseChips" role="tablist">
-                      {teacher.courses.map((course) => {
-                        const selected = selectedCourse?.courseId === course.courseId;
-                        return (
-                          <button
-                            key={course.courseId}
-                            type="button"
-                            role="tab"
-                            aria-selected={selected}
-                            className={`enrollmentCourseChip ${
-                              selected ? "enrollmentCourseChip--active" : ""
-                            }`}
-                            onClick={() => selectCourse(teacher.key, course.courseId)}
-                          >
-                            <strong>{course.courseName}</strong>
-                            <span>
-                              {courseTypeLabel(course.courseType)} ·{" "}
-                              {t("msg.studentsCount", {
-                                count: course.enrollments.length,
-                              })}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
+          <TableSortTools sorting={sorting} t={t} />
+          {loading ? (
+            <div>{t("label.loading")}</div>
+          ) : visibleEnrollments.length === 0 ? (
+            hasActiveFilters ? (
+              <EmptyState
+                title={t("msg.noEnrollmentsSearchTitle")}
+                description={t("msg.noEnrollmentsSearchDescription")}
+                actionLabel={t("button.clearFilters")}
+                onAction={() => {
+                  setQuery("");
+                  onStudentFilterChange(undefined);
+                  onCourseFilterChange(undefined);
+                }}
+              />
+            ) : allStudents.length === 0 ? (
+              <EmptyState
+                title={t("msg.noEnrollmentsNeedStudentsTitle")}
+                description={t("msg.noEnrollmentsNeedStudentsDescription")}
+                actionLabel={t("button.openStudents")}
+                onAction={onOpenStudents}
+              />
+            ) : allCourses.length === 0 ? (
+              <EmptyState
+                title={t("msg.noEnrollmentsNeedCoursesTitle")}
+                description={t("msg.noEnrollmentsNeedCoursesDescription")}
+                actionLabel={t("button.openCourses")}
+                onAction={onOpenCourses}
+              />
+            ) : (
+              <EmptyState
+                title={t("msg.noEnrollmentsTitle")}
+                description={t("msg.noEnrollmentsDescription")}
+                actionLabel={t("button.addEnrollment")}
+                onAction={onAddEnrollment}
+              />
+            )
+          ) : (
+            <div className="enrollmentTeacherList">
+              {teacherGroups.map((teacher) => {
+                const expanded = openTeacherKey === teacher.key;
+                return (
+                  <section
+                    key={teacher.key}
+                    className={`enrollmentTeacherGroup ${
+                      expanded ? "enrollmentTeacherGroup--expanded" : ""
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      className="enrollmentTeacherHeader"
+                      aria-expanded={expanded}
+                      onClick={() => toggleTeacher(teacher.key)}
+                    >
+                      <span className="enrollmentTeacherChevron" aria-hidden="true">
+                        {expanded ? "▾" : "▸"}
+                      </span>
+                      <span className="enrollmentTeacherTitle">
+                        <strong>{teacher.teacherName}</strong>
+                        <span>
+                          {t("msg.teacherEnrollmentSummary", {
+                            courses: teacher.courses.length,
+                            students: teacher.studentCount,
+                          })}
+                        </span>
+                      </span>
+                    </button>
 
-                    {selectedCourse && (
-                      <div className="tableWrap enrollmentGroupTableWrap">
-                        <table className="enrollmentCompactTable">
-                          <thead>
-                            <tr>
-                              <SortableHeader sorting={sorting} column="student" t={t} />
-                              <SortableHeader sorting={sorting} column="billing" t={t} />
-                              <SortableHeader sorting={sorting} column="rate" t={t} align="right" />
-                              <SortableHeader sorting={sorting} column="materials" t={t} />
-                              <SortableHeader sorting={sorting} column="note" t={t} />
-                              <th aria-label={t("field.actions")}></th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {sorting
-                              .rows(selectedCourse.enrollments, (row) => row.id)
-                              .map((enrollment) => (
-                                <tr key={enrollment.id}>
-                                  <td>
-                                    <button
-                                      className="linkButton enrollmentStudentLink"
-                                      onClick={() => void onOpenStudent(enrollment.studentId)}
-                                    >
-                                      {enrollment.studentName}
-                                    </button>
-                                  </td>
-                                  <td>{billingModeLabel(enrollment.billingMode)}</td>
-                                  <td className="enrollmentCompactPrice">
-                                    {enrollment.billingMode === "per_lesson"
-                                      ? `€${enrollment.lessonPriceOverride.toFixed(2)}`
-                                      : `€${enrollment.subscriptionLessonPrice.toFixed(2)}`}
-                                  </td>
-                                  <td>
-                                    <span
-                                      className={`enrollmentMaterialsFlag ${
-                                        enrollment.chargeMaterials
-                                          ? "enrollmentMaterialsFlag--charged"
-                                          : ""
-                                      }`}
-                                    >
-                                      {enrollment.chargeMaterials ? t("label.yes") : t("label.no")}
-                                    </span>
-                                  </td>
-                                  <td>
-                                    <span className="enrollmentCompactNote" title={enrollment.note}>
-                                      {enrollment.note || "—"}
-                                    </span>
-                                  </td>
-                                  <td className="enrollmentCompactActions">
-                                    <button
-                                      type="button"
-                                      className="enrollmentRowAction"
-                                      aria-label={`${t("button.edit")}: ${enrollment.studentName}`}
-                                      title={t("button.edit")}
-                                      onClick={() => onEditEnrollment(enrollment)}
-                                    >
-                                      ...
-                                    </button>
-                                  </td>
+                    {expanded && (
+                      <div className="enrollmentTeacherContent">
+                        <div className="enrollmentCourseChips" role="tablist">
+                          {teacher.courses.map((course) => {
+                            const selected = selectedCourse?.courseId === course.courseId;
+                            return (
+                              <button
+                                key={course.courseId}
+                                type="button"
+                                role="tab"
+                                aria-selected={selected}
+                                className={`enrollmentCourseChip ${
+                                  selected ? "enrollmentCourseChip--active" : ""
+                                }`}
+                                onClick={() => selectCourse(teacher.key, course.courseId)}
+                              >
+                                <strong>{course.courseName}</strong>
+                                <span>
+                                  {courseTypeLabel(course.courseType)} ·{" "}
+                                  {t("msg.studentsCount", {
+                                    count: course.enrollments.length,
+                                  })}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        {selectedCourse && (
+                          <div className="tableWrap enrollmentGroupTableWrap">
+                            <table className="enrollmentCompactTable">
+                              <thead>
+                                <tr>
+                                  <SortableHeader sorting={sorting} column="student" t={t} />
+                                  <SortableHeader sorting={sorting} column="billing" t={t} />
+                                  <SortableHeader
+                                    sorting={sorting}
+                                    column="rate"
+                                    t={t}
+                                    align="right"
+                                  />
+                                  <SortableHeader sorting={sorting} column="materials" t={t} />
+                                  <SortableHeader sorting={sorting} column="note" t={t} />
+                                  <th aria-label={t("field.actions")}></th>
                                 </tr>
-                              ))}
-                          </tbody>
-                        </table>
+                              </thead>
+                              <tbody>
+                                {sorting
+                                  .rows(selectedCourse.enrollments, (row) => row.id)
+                                  .map((enrollment) => (
+                                    <tr key={enrollment.id}>
+                                      <td>
+                                        <button
+                                          className="linkButton enrollmentStudentLink"
+                                          onClick={() => void onOpenStudent(enrollment.studentId)}
+                                        >
+                                          {enrollment.studentName}
+                                        </button>
+                                      </td>
+                                      <td>{billingModeLabel(enrollment.billingMode)}</td>
+                                      <td className="enrollmentCompactPrice">
+                                        {enrollment.billingMode === "per_lesson"
+                                          ? `€${enrollment.lessonPriceOverride.toFixed(2)}`
+                                          : `€${enrollment.subscriptionLessonPrice.toFixed(2)}`}
+                                      </td>
+                                      <td>
+                                        <span
+                                          className={`enrollmentMaterialsFlag ${
+                                            enrollment.chargeMaterials
+                                              ? "enrollmentMaterialsFlag--charged"
+                                              : ""
+                                          }`}
+                                        >
+                                          {enrollment.chargeMaterials
+                                            ? t("label.yes")
+                                            : t("label.no")}
+                                        </span>
+                                      </td>
+                                      <td>
+                                        <span
+                                          className="enrollmentCompactNote"
+                                          title={enrollment.note}
+                                        >
+                                          {enrollment.note || "—"}
+                                        </span>
+                                      </td>
+                                      <td className="enrollmentCompactActions">
+                                        <button
+                                          type="button"
+                                          className="enrollmentRowAction"
+                                          aria-label={`${t("button.edit")}: ${enrollment.studentName}`}
+                                          title={t("button.edit")}
+                                          onClick={() => onEditEnrollment(enrollment)}
+                                        >
+                                          ...
+                                        </button>
+                                      </td>
+                                    </tr>
+                                  ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        )}
                       </div>
                     )}
-                  </div>
-                )}
-              </section>
-            );
-          })}
-        </div>
+                  </section>
+                );
+              })}
+            </div>
+          )}
+        </>
       )}
-
       {enrollmentModalOpen && (
         <EnrollmentFormModal
           editing={editingEnrollment}

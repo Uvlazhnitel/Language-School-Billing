@@ -37,22 +37,25 @@ describe("release notice interface", () => {
       <AppShell
         tabs={[meta]}
         activeTab="attendance"
-        currentMeta={meta}
+        title={meta.title}
+        hideTitle={false}
+        t={createTranslator("en-US")}
+        students={[]}
+        onPay={vi.fn()}
+        onOpenStudent={vi.fn()}
+        onSettings={vi.fn()}
         month={10}
         year={2026}
-        monthLabels={["October"]}
-        onMonthChange={vi.fn()}
-        onYearChange={vi.fn()}
+        months={["October"]}
+        onPeriod={vi.fn()}
         onTabChange={vi.fn()}
-        showMonthPicker={false}
-        releaseNoticeAvailable
-        releaseNoticeLabel="What’s new"
-        onOpenReleaseNotice={vi.fn()}
+        showPeriod={false}
+        onRelease={vi.fn()}
       >
         <p>Page</p>
       </AppShell>
     );
     expect(html).toContain('aria-haspopup="dialog"');
-    expect(html).toContain("What’s new");
+    expect(html).toContain("What&#x27;s new");
   });
 });

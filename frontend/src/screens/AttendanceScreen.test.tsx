@@ -14,14 +14,19 @@ function render(rows: Row[]) {
     <AppShell
       tabs={[meta]}
       activeTab="attendance"
-      currentMeta={meta}
+      title={meta.title}
+      hideTitle={false}
+      t={createTranslator("en-US")}
+      students={[]}
+      onPay={vi.fn()}
+      onOpenStudent={vi.fn()}
+      onSettings={vi.fn()}
       year={2026}
       month={9}
-      monthLabels={["September"]}
+      months={["September"]}
       onTabChange={vi.fn()}
-      onMonthChange={vi.fn()}
-      onYearChange={vi.fn()}
-      showMonthPicker
+      onPeriod={vi.fn()}
+      showPeriod
     >
       <AttendanceScreen
         editor={editor}

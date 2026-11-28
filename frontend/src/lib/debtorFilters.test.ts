@@ -1,7 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { filterDebtorsByActivity } from "./debtorFilters";
-import { buildDebtorActionQueue } from "./studentActivity";
-import { createTranslator } from "./i18n";
 import type { DebtorDTO } from "./payments";
 
 const debtors: DebtorDTO[] = Array.from({ length: 8 }, (_, i) => ({
@@ -21,11 +19,8 @@ describe("debtor activity filter", () => {
     ]);
     expect(filterDebtorsByActivity(debtors, "inactive").map((d) => d.studentId)).toEqual([7, 8]);
   });
-  it("filters before selecting the action queue and keeps totals consistent", () => {
+  it("keeps inactive debtor totals consistent", () => {
     const filtered = filterDebtorsByActivity(debtors, "inactive");
-    const queue = buildDebtorActionQueue(filtered, [], createTranslator("ru-RU"));
-    expect(queue.map((d) => d.studentId)).toEqual([7, 8]);
-    expect(queue.every((d) => !d.isActive)).toBe(true);
     expect(filtered.reduce((sum, d) => sum + d.debt, 0)).toBe(70);
     expect(debtors).toHaveLength(8);
   });

@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import type { TranslateFn } from "../lib/i18n";
 import type { ConfirmDialogState } from "../hooks/useConfirmDialog";
 
@@ -9,41 +10,34 @@ type ConfirmDialogProps = {
 };
 
 export function ConfirmDialog({ dialog, onConfirm, onCancel, t }: ConfirmDialogProps) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const element = ref.current;
+    element?.showModal();
+    return () => element?.close();
+  }, []);
   return (
-    <div
-      style={{
-        position: "fixed",
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        backgroundColor: "rgba(0, 0, 0, 0.5)",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        zIndex: "var(--layer-confirm)",
+    <dialog
+      ref={ref}
+      className="confirmDialog"
+      role="alertdialog"
+      aria-labelledby="confirm-title"
+      aria-describedby="confirm-message"
+      onCancel={(event) => {
+        event.preventDefault();
+        onCancel();
       }}
     >
-      <div
-        style={{
-          backgroundColor: "white",
-          padding: "24px",
-          borderRadius: "8px",
-          maxWidth: "500px",
-          boxShadow: "0 4px 16px rgba(0,0,0,0.3)",
-        }}
-      >
-        <h3 style={{ marginTop: 0, marginBottom: "16px" }}>{t("modal.confirm")}</h3>
-        <p style={{ marginBottom: "24px", lineHeight: "1.5" }}>{dialog.message}</p>
-        <div style={{ display: "flex", gap: "12px", justifyContent: "flex-end" }}>
-          <button className="btn" onClick={onCancel}>
-            {t("button.cancel")}
-          </button>
-          <button onClick={() => void onConfirm()} className="btn btnDanger">
-            {dialog.confirmButtonLabel ?? t("msg.confirmDelete")}
-          </button>
-        </div>
+      <h2 id="confirm-title">{t("modal.confirm")}</h2>
+      <p id="confirm-message">{dialog.message}</p>
+      <div className="modalActions">
+        <button autoFocus onClick={onCancel}>
+          {t("button.cancel")}
+        </button>
+        <button onClick={() => void onConfirm()} className="btnDanger">
+          {dialog.confirmButtonLabel ?? t("msg.confirmDelete")}
+        </button>
       </div>
-    </div>
+    </dialog>
   );
 }
