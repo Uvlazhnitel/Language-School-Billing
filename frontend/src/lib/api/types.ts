@@ -362,6 +362,7 @@ export type DebtInvoiceDTO = {
 };
 
 export type BalanceDTO = {
+  unallocatedCredit?: number;
   studentId: number;
   studentName: string;
   totalInvoiced: number;

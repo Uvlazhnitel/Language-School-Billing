@@ -65,12 +65,13 @@ type PaymentDTO struct {
 
 // BalanceDTO represents a student's financial balance.
 type BalanceDTO struct {
-	StudentID     int     `json:"studentId"`     // Student ID
-	StudentName   string  `json:"studentName"`   // Student's full name
-	TotalInvoiced float64 `json:"totalInvoiced"` // Total amount invoiced (issued + paid invoices)
-	TotalPaid     float64 `json:"totalPaid"`     // Total amount paid (all payments)
-	Balance       float64 `json:"balance"`       // Balance: paid - invoiced (negative => student owes)
-	Debt          float64 `json:"debt"`          // Debt: max(0, -balance), amount student owes
+	UnallocatedCredit float64 `json:"unallocatedCredit"` // Payments not currently linked to an invoice
+	StudentID         int     `json:"studentId"`         // Student ID
+	StudentName       string  `json:"studentName"`       // Student's full name
+	TotalInvoiced     float64 `json:"totalInvoiced"`     // Total amount invoiced (issued + paid invoices)
+	TotalPaid         float64 `json:"totalPaid"`         // Total amount paid (all payments)
+	Balance           float64 `json:"balance"`           // Balance: paid - invoiced (negative => student owes)
+	Debt              float64 `json:"debt"`              // Debt: max(0, -balance), amount student owes
 }
 
 // DebtorDTO represents a student with outstanding debt.
@@ -1052,7 +1053,7 @@ func (s *Service) StudentBalance(ctx context.Context, studentID int) (*BalanceDT
 	if err != nil {
 		return nil, err
 	}
-	paidCents, err := s.sumPaymentsForStudentCents(ctx, studentID)
+	paidCents, creditCents, err := s.paymentTotalsForStudentCents(ctx, studentID)
 	if err != nil {
 		return nil, err
 	}
@@ -1067,12 +1068,13 @@ func (s *Service) StudentBalance(ctx context.Context, studentID int) (*BalanceDT
 	}
 
 	return &BalanceDTO{
-		StudentID:     studentID,
-		StudentName:   st.FullName,
-		TotalInvoiced: invoiced,
-		TotalPaid:     paid,
-		Balance:       bal,
-		Debt:          debt,
+		UnallocatedCredit: money.CentsToEuros(creditCents),
+		StudentID:         studentID,
+		StudentName:       st.FullName,
+		TotalInvoiced:     invoiced,
+		TotalPaid:         paid,
+		Balance:           bal,
+		Debt:              debt,
 	}, nil
 }
 
@@ -1183,20 +1185,19 @@ func (s *Service) sumPaymentsForInvoiceCents(ctx context.Context, invoiceID int)
 	return sum, nil
 }
 
-// sumPaymentsForStudent calculates the total amount of all payments
-// made by a specific student (both linked and unlinked to invoices).
-func (s *Service) sumPaymentsForStudentCents(ctx context.Context, studentID int) (int64, error) {
-	ps, err := s.db.Payment.Query().
-		Where(payment.StudentIDEQ(studentID)).
-		All(ctx)
+// paymentTotalsForStudentCents includes all receipts in paid and only unlinked receipts in credit.
+func (s *Service) paymentTotalsForStudentCents(ctx context.Context, studentID int) (paid, credit int64, err error) {
+	receipts, err := s.db.Payment.Query().Where(payment.StudentIDEQ(studentID)).All(ctx)
 	if err != nil {
-		return 0, err
+		return 0, 0, err
 	}
-	var sum int64
-	for _, p := range ps {
-		sum += p.AmountCents
+	for _, receipt := range receipts {
+		paid += receipt.AmountCents
+		if receipt.InvoiceID == nil {
+			credit += receipt.AmountCents
+		}
 	}
-	return sum, nil
+	return paid, credit, nil
 }
 
 // sumInvoicesForStudent calculates the total amount of all financially active
