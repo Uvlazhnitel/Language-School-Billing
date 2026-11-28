@@ -7,7 +7,7 @@ import type {
   StudentStatusFilter,
 } from "./studentListControls";
 
-export type StudentQuickFilterKey = "active" | "debt" | "recent";
+export type StudentQuickFilterKey = "active" | "debt" | "all";
 
 type StudentQuickFilterDefaults = {
   statusFilter: StudentStatusFilter;
@@ -29,41 +29,19 @@ export function isStudentQuickFilterActive(
   key: StudentQuickFilterKey,
   controls: StudentListControls
 ): boolean {
-  switch (key) {
-    case "active":
-      return controls.statusFilter === "active";
-    case "debt":
-      return controls.debtFilter === "debt_only";
-    case "recent":
-      return controls.sortOption === "created_desc";
-    default:
-      return false;
-  }
+  if (key === "debt") return controls.debtFilter === "debt_only";
+  return controls.statusFilter === key && controls.debtFilter === "all";
 }
 
 export function toggleStudentQuickFilter(
   key: StudentQuickFilterKey,
   controls: StudentListControls
 ): StudentListControls {
-  switch (key) {
-    case "active":
-      return {
-        ...controls,
-        statusFilter: controls.statusFilter === "active" ? "all" : "active",
-      };
-    case "debt":
-      return {
-        ...controls,
-        debtFilter: controls.debtFilter === "debt_only" ? "all" : "debt_only",
-      };
-    case "recent":
-      return {
-        ...controls,
-        sortOption: controls.sortOption === "created_desc" ? "name_asc" : "created_desc",
-      };
-    default:
-      return controls;
-  }
+  return {
+    ...controls,
+    statusFilter: key === "active" ? "active" : "all",
+    debtFilter: key === "debt" ? "debt_only" : "all",
+  };
 }
 
 export function hasActiveAdvancedStudentFilters(controls: StudentListControls): boolean {

@@ -33,6 +33,7 @@ type CoursesScreenProps = {
   ) => void;
   onClearFilters: () => void;
   onAddCourse: () => void;
+  onRoster?: (course: CourseDTO) => void;
   onEditCourse: (course: CourseDTO) => void;
   onDeleteCourse: (courseId: number) => void | Promise<void>;
   courseModalOpen: boolean;
@@ -81,6 +82,7 @@ export function CoursesScreen({
   onPricingFilterChange,
   onClearFilters,
   onAddCourse,
+  onRoster,
   onEditCourse,
   onDeleteCourse,
   courseModalOpen,
@@ -129,7 +131,11 @@ export function CoursesScreen({
   return (
     <>
       <FilterToolbar
-        primaryAction={<button className="btnPrimary" onClick={onAddCourse}>{t("button.addCourse")}</button>}
+        primaryAction={
+          <button className="btnPrimary" onClick={onAddCourse}>
+            {t("button.addCourse")}
+          </button>
+        }
         search={
           <input
             className="searchField"
@@ -205,6 +211,7 @@ export function CoursesScreen({
         )
       ) : (
         <CourseCatalog
+          onRoster={onRoster}
           groups={groups}
           openKey={resolved.openKey}
           onToggle={(key) =>

@@ -50,3 +50,24 @@ func TestInactiveDebtorHTTPWorkflow(t *testing.T) {
 		t.Fatalf("inactive payment missing from overview: %+v", after)
 	}
 }
+
+func TestStudentInvoiceHistoryAndCashMonth(t *testing.T) {
+	env := newTestServer(t)
+	defer env.Close()
+	ctx := context.Background()
+	db := env.Runtime.DB.Ent
+	student := db.Student.Create().SetFullName("Period test").SaveX(ctx)
+	dec := db.Invoice.Create().SetStudentID(student.ID).SetPeriodYear(2025).SetPeriodMonth(12).SetTotalAmountCents(9999).SetStatus(app.InvoiceStatusIssuedPendingPDF).SaveX(ctx)
+	db.Invoice.Create().SetStudentID(student.ID).SetPeriodYear(2026).SetPeriodMonth(1).SetTotalAmountCents(2000).SetStatus(app.InvoiceStatusDraft).SaveX(ctx)
+	postJSON[backend.PaymentDTO](t, env.Client, env.Server.URL, "/api/payments", map[string]any{
+		"operationId": uuid.NewString(), "studentId": student.ID, "invoiceId": dec.ID, "amount": 19.98, "method": "bank", "paidAt": "2026-01-03"})
+	history := getJSON[[]backend.InvoiceListItem](t, env.Client, env.Server.URL, "/api/students/"+strconv.Itoa(student.ID)+"/invoices")
+	if len(history) != 2 || history[0].Remaining != 0 || history[0].Total != 20 || history[1].Paid != 19.98 || history[1].Remaining != 80.01 {
+		t.Fatalf("unexpected history: %+v", history)
+	}
+	jan := getJSON[[]backend.RecentPaymentDTO](t, env.Client, env.Server.URL, "/api/payments?year=2026&month=1")
+	december := getJSON[[]backend.RecentPaymentDTO](t, env.Client, env.Server.URL, "/api/payments?year=2025&month=12")
+	if len(december) != 0 || len(jan) != 1 || jan[0].InvoiceID == nil || *jan[0].InvoiceID != dec.ID {
+		t.Fatalf("unexpected payment periods: %+v / %+v", december, jan)
+	}
+}

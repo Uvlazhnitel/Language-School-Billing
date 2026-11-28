@@ -192,6 +192,7 @@ export type CourseDTO = {
 };
 
 export type EnrollmentDTO = {
+  isActive?: boolean;
   id: number;
   version: number;
   studentId: number;
@@ -237,6 +238,8 @@ export type CourseMonthSubscriptionDTO = {
 };
 
 export type InvoiceListItem = {
+  paid?: number;
+  remaining?: number;
   id: number;
   version: number;
   studentId: number;
@@ -359,6 +362,7 @@ export type DebtInvoiceDTO = {
 };
 
 export type BalanceDTO = {
+  unallocatedCredit?: number;
   studentId: number;
   studentName: string;
   totalInvoiced: number;
@@ -553,7 +557,7 @@ export interface AppTransport {
   ): Promise<CourseDTO>;
   deleteCourse(id: number, version: number): Promise<void>;
 
-  listEnrollments(studentId?: number, courseId?: number): Promise<EnrollmentDTO[]>;
+  listEnrollments(studentId?: number, courseId?: number, includeInactive?: boolean): Promise<EnrollmentDTO[]>;
   createEnrollment(
     studentId: number,
     courseId: number,
@@ -600,6 +604,8 @@ export interface AppTransport {
   ): Promise<void>;
   addAttendanceHours(year: number, month: number, courseId?: number): Promise<number>;
 
+  studentInvoices(studentId: number): Promise<InvoiceListItem[]>;
+  monthPayments(year: number, month: number): Promise<RecentPaymentDTO[]>;
   listInvoices(year: number, month: number, status: string): Promise<InvoiceListItem[]>;
   getInvoice(id: number): Promise<InvoiceDTO>;
   generateDrafts(year: number, month: number): Promise<GenerateResult>;

@@ -17,12 +17,18 @@ import (
 var enrollmentCurrentTime = time.Now
 
 func (s *Service) EnrollmentList(ctx context.Context, studentID *int, courseID *int) ([]EnrollmentDTO, error) {
+	return s.EnrollmentListWithHistory(ctx, studentID, courseID, false)
+}
+
+func (s *Service) EnrollmentListWithHistory(ctx context.Context, studentID, courseID *int, includeInactive bool) ([]EnrollmentDTO, error) {
 	q := s.rt.DB.Ent.Enrollment.Query().
-		Where(enrollment.IsActiveEQ(true)).
 		WithStudent().
 		WithCourse(func(cq *ent.CourseQuery) {
 			cq.WithTeacher()
 		})
+	if !includeInactive {
+		q = q.Where(enrollment.IsActiveEQ(true))
+	}
 	if studentID != nil {
 		q = q.Where(enrollment.StudentIDEQ(*studentID))
 	}
@@ -414,6 +420,7 @@ func toEnrollmentDTO(e *ent.Enrollment) EnrollmentDTO {
 		}
 	}
 	dto := EnrollmentDTO{
+		IsActive:                e.IsActive,
 		ID:                      e.ID,
 		Version:                 e.Version,
 		StudentID:               e.StudentID,

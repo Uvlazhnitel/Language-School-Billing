@@ -12,10 +12,11 @@ function toNullableId(id?: number): number | null {
 
 export async function listEnrollments(
   studentId?: number,
-  courseId?: number
+  courseId?: number,
+  includeInactive = false
 ): Promise<EnrollmentDTO[]> {
   const transport = await getTransport();
-  return transport.listEnrollments(toNullableId(studentId) ?? undefined, toNullableId(courseId) ?? undefined);
+  return transport.listEnrollments(toNullableId(studentId) ?? undefined, toNullableId(courseId) ?? undefined, includeInactive);
 }
 
 export async function createEnrollment(

@@ -1,148 +1,85 @@
-import { MonthOverviewDTO, RecentPaymentDTO } from "../lib/dashboard";
-import { TranslateFn } from "../lib/i18n";
-import { buildDashboardTasks } from "./dashboardTasks";
+import type { MonthOverviewDTO, RecentPaymentDTO } from "../lib/dashboard";
+import type { DebtorDTO } from "../lib/payments";
+import type { TranslateFn } from "../lib/i18n";
 
-type DashboardOverviewProps = {
+type Props = {
+  locale?: string;
   overview: MonthOverviewDTO | null;
   loading: boolean;
-  monthLabel: string;
-  t: TranslateFn;
-  formatEUR: (value: number) => string;
-  paymentMethodLabel: (method: string) => string;
-  onOpenAttendance: () => void;
-  onOpenInvoices: () => void;
-  onOpenDebtors: () => void;
-  onOpenStudent: (studentId: number) => void;
   recentPayments: RecentPaymentDTO[];
+  debtors: DebtorDTO[];
+  formatEUR: (amount: number) => string;
+  paymentMethodLabel: (method: string) => string;
+  t: TranslateFn;
+  onOpenInvoices: () => void;
+  onOpenPayments: () => void;
+  onOpenDebtors: () => void;
+  onOpenStudents: () => void;
+  onOpenStudent: (id: number) => void;
 };
-
-function formatFeedDate(value: string): string {
-  return value.slice(0, 10);
-}
-
-export function DashboardOverview({
-  overview,
-  loading,
-  monthLabel,
-  t,
-  formatEUR,
-  paymentMethodLabel,
-  onOpenAttendance,
-  onOpenInvoices,
-  onOpenDebtors,
-  onOpenStudent,
-  recentPayments,
-}: DashboardOverviewProps) {
-  if (loading) {
-    return <div className="empty">{t("msg.dashboardLoading")}</div>;
-  }
-
-  if (!overview) {
-    return <div className="empty">{t("msg.dashboardError")}</div>;
-  }
-
-  const tasks = buildDashboardTasks({
-    overview,
-    t,
-    formatEUR,
-    onOpenAttendance,
-    onOpenInvoices,
-    onOpenDebtors,
-  });
-  const recentPaymentItems = recentPayments.slice(0, 3);
-
+export function DashboardOverview(props: Props) {
+  const { overview, t, formatEUR } = props;
+  if (props.loading || !overview)
+    return <p role="status">{t(props.loading ? "msg.dashboardLoading" : "msg.dashboardError")}</p>;
   return (
-    <div className="dashboard dashboard--compact">
-      <section className="dashboardKpiGrid" aria-label={t("label.monthlyOverview")}>
-        <button type="button" className="dashboardKpi dashboardKpi--action" onClick={onOpenAttendance}>
-          <span>{t("label.monthDataIncomplete")}</span>
-          <strong>{overview.monthControlMissing}</strong>
-        </button>
-        <button type="button" className="dashboardKpi dashboardKpi--action" onClick={onOpenInvoices}>
-          <span>{t("label.needIssueInvoices")}</span>
-          <strong>{overview.draftInvoices}</strong>
-        </button>
-        <div className="dashboardKpi dashboardKpi--positive">
-          <span>{t("label.monthPayments")}</span>
-          <strong>{formatEUR(overview.paymentsMonthTotal)}</strong>
-        </div>
-        <button
-          type="button"
-          className={`dashboardKpi dashboardKpi--action ${overview.totalDebt > 0 ? "dashboardKpi--danger" : "dashboardKpi--positive"}`}
-          onClick={onOpenDebtors}
-        >
-          <span>{t("label.dashboardTotalDebt")}</span>
-          <strong>{formatEUR(overview.totalDebt)}</strong>
-        </button>
-      </section>
-
-      <div className="dashboardOperationalGrid">
-        <section className="dashboardCompactPanel dashboardTaskPanel">
-          <div className="dashboardCompactHeader">
-            <div>
-              <div className="dashboardCardEyebrow">{monthLabel}</div>
-              <h3>{t("label.needsAction")}</h3>
+    <div className="overviewPage">
+      <div className="metricStrip">
+        {[
+          {
+            label: "work.issued",
+            value: formatEUR(overview.totalIssued),
+            open: props.onOpenInvoices,
+          },
+          {
+            label: "work.received",
+            value: formatEUR(overview.paymentsMonthTotal),
+            open: props.onOpenPayments,
+          },
+          {
+            label: "work.remaining",
+            value: formatEUR(overview.monthDebtTotal),
+            open: props.onOpenDebtors,
+          },
+          {
+            label: "work.activeStudents",
+            value: overview.activeStudents,
+            open: props.onOpenStudents,
+          },
+        ].map((m) => (
+          <button key={m.label} onClick={m.open}>
+            <span>{t(m.label)}</span>
+            <strong>{m.value}</strong>
+          </button>
+        ))}
+      </div>
+      <div className="overviewColumns">
+        <section>
+          <h2>{t("work.recent")}</h2>
+          {props.recentPayments.length === 0 && <p>{t("msg.noPayments")}</p>}
+          {props.recentPayments.slice(0, 5).map((pay) => (
+            <div className="overviewRow" key={pay.id}>
+              <button className="linkButton" onClick={() => props.onOpenStudent(pay.studentId)}>
+                {pay.studentName}
+              </button>
+              <small>
+                {new Date(pay.paidAt).toLocaleDateString(props.locale, { timeZone: "UTC" })} ·{" "}
+                {props.paymentMethodLabel(pay.method)}
+              </small>
+              <strong>{formatEUR(pay.amount)}</strong>
             </div>
-            <span className={`statusPill ${tasks.length > 0 ? "warning" : "success"}`}>
-              {tasks.length > 0
-                ? t("msg.priorityCount", { count: tasks.length })
-                : t("msg.ready")}
-            </span>
-          </div>
-
-          {tasks.length === 0 ? (
-            <div className="dashboardAllDone">
-              <strong>{t("msg.dashboardAllDone")}</strong>
-              <span>{t("msg.dashboardAllDoneHint")}</span>
-            </div>
-          ) : (
-            <div className="dashboardTaskList">
-              {tasks.map((task) => (
-                <div key={task.id} className={`dashboardTask dashboardTask--${task.tone}`}>
-                  <div className="dashboardTaskContent">
-                    <strong>{task.title}</strong>
-                    <span>{task.subtitle}</span>
-                  </div>
-                  <strong className="dashboardTaskValue">{task.value}</strong>
-                  <button type="button" className="secondaryActionButton" onClick={task.onAction}>
-                    {task.actionLabel}
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
+          ))}
         </section>
-
-        <section className="dashboardCompactPanel dashboardPaymentsPanel">
-          <div className="dashboardCompactHeader">
-            <div>
-              <div className="dashboardCardEyebrow">{t("label.monthReview")}</div>
-              <h3>{t("label.recentPayments")}</h3>
+        <section>
+          <h2>{t("work.debtors")}</h2>
+          {props.debtors.length === 0 && <p>{t("msg.noDebtors")}</p>}
+          {props.debtors.slice(0, 5).map((d) => (
+            <div className="overviewRow" key={d.studentId}>
+              <button className="linkButton" onClick={() => props.onOpenStudent(d.studentId)}>
+                {d.studentName}
+              </button>
+              <strong>{formatEUR(d.debt)}</strong>
             </div>
-          </div>
-
-          {recentPaymentItems.length === 0 ? (
-            <div className="empty">{t("msg.noRecentPayments")}</div>
-          ) : (
-            <div className="dashboardPaymentList">
-              {recentPaymentItems.map((payment) => (
-                <button
-                  key={payment.id}
-                  type="button"
-                  className="dashboardPaymentItem"
-                  onClick={() => onOpenStudent(payment.studentId)}
-                >
-                  <div>
-                    <strong>{payment.studentName}</strong>
-                    <span>
-                      {paymentMethodLabel(payment.method)} · {formatFeedDate(payment.paidAt)}
-                    </span>
-                  </div>
-                  <strong>{formatEUR(payment.amount)}</strong>
-                </button>
-              ))}
-            </div>
-          )}
+          ))}
         </section>
       </div>
     </div>

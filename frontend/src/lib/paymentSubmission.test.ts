@@ -77,6 +77,7 @@ describe("payment submission", () => {
     { invoiceId: 12 },
     { method: "bank" as const },
     { note: "changed" },
+    { paidAt: "2026-10-01" },
   ])("creates a new operation after changing parameters: %j", async (change) => {
     const state = newPaymentSubmission();
     await expect(

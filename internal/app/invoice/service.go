@@ -63,6 +63,8 @@ func NewWithInvoicesDir(db *ent.Client, invoicesDir string) *Service {
 
 // ListItem represents a summary of an invoice for list views.
 type ListItem struct {
+	Paid                     float64 `json:"paid"`
+	Remaining                float64 `json:"remaining"`
 	ID                       int     `json:"id"`               // Invoice ID
 	Version                  int     `json:"version"`          // Optimistic-lock revision
 	StudentID                int     `json:"studentId"`        // Student ID
@@ -1146,6 +1148,16 @@ func (s *Service) List(ctx context.Context, y, m int, status string) ([]ListItem
 		q = q.Where(invoice.StatusEQ(StatusDraft))
 	}
 
+	return s.listItems(ctx, q)
+}
+
+func (s *Service) ListForStudent(ctx context.Context, studentID int) ([]ListItem, error) {
+	q := s.db.Invoice.Query().Where(invoice.StudentIDEQ(studentID)).WithStudent().
+		Order(ent.Desc(invoice.FieldPeriodYear), ent.Desc(invoice.FieldPeriodMonth))
+	return s.listItems(ctx, q)
+}
+
+func (s *Service) listItems(ctx context.Context, q *ent.InvoiceQuery) ([]ListItem, error) {
 	invs, err := q.All(ctx)
 	if err != nil {
 		return nil, err
@@ -1215,7 +1227,13 @@ func (s *Service) List(ctx context.Context, y, m int, status string) ([]ListItem
 			EmailCommunicationStatus: emailCommunicationStatus(iv),
 			LastEmailError:           optionalString(iv.LastEmailError),
 		}
-		applyReopenInfo(reopenInfo(iv, paymentMap[iv.ID]), &item.CanReopenDraft, &item.ReopenCreditAmount, &item.ReopenBlockedAmount)
+		info := reopenInfo(iv, paymentMap[iv.ID])
+		if iv.Status != invoice.StatusDraft && iv.Status != invoice.StatusCanceled {
+			paid := info.creditCents + info.blockedCents
+			item.Paid = money.CentsToEuros(paid)
+			item.Remaining = money.CentsToEuros(money.RemainingCents(iv.TotalAmountCents, paid))
+		}
+		applyReopenInfo(info, &item.CanReopenDraft, &item.ReopenCreditAmount, &item.ReopenBlockedAmount)
 		out = append(out, item)
 	}
 	return out, nil

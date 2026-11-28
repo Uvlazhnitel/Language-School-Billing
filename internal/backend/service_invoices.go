@@ -754,3 +754,7 @@ func archiveInvoiceNames(iv *ent.Invoice) (studentName, recipientName, subjectNa
 func (s *Service) invoicePDFInfo(iv *ent.Invoice, subjectName string) invsvc.PDFInfo {
 	return invsvc.NewPDFLocator(s.rt.Dirs.Invoices).Evaluate(iv, subjectName)
 }
+
+func (s *Service) StudentInvoices(ctx context.Context, studentID int) ([]InvoiceListItem, error) {
+	return s.rt.Invoice.ListForStudent(ctx, studentID)
+}

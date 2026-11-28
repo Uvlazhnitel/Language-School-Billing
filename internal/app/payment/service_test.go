@@ -205,6 +205,7 @@ func TestCreateGlobalPaymentLeavesExtraAsCredit(t *testing.T) {
 	assertFloatEqual(t, balance.TotalInvoiced, 50)
 	assertFloatEqual(t, balance.TotalPaid, 80)
 	assertFloatEqual(t, balance.Balance, 30)
+	assertFloatEqual(t, balance.UnallocatedCredit, 30)
 	assertFloatEqual(t, balance.Debt, 0)
 
 	debts, err := svc.StudentDebtDetails(ctx, st.ID)

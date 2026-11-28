@@ -115,3 +115,7 @@ func (s *Service) StudentDebtDetails(ctx context.Context, studentID int) ([]Debt
 func (s *Service) InvoicePaymentSummary(ctx context.Context, invoiceID int) (*InvoiceSummaryDTO, error) {
 	return s.rt.Payment.InvoiceSummary(ctx, invoiceID)
 }
+
+func (s *Service) MonthPayments(ctx context.Context, year, month int) ([]RecentPaymentDTO, error) {
+	return s.rt.Payment.ListMonth(ctx, year, month)
+}

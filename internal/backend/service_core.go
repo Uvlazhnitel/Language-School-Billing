@@ -76,6 +76,7 @@ type CourseDTO struct {
 }
 
 type EnrollmentDTO struct {
+	IsActive                bool    `json:"isActive"`
 	ID                      int     `json:"id"`
 	Version                 int     `json:"version"`
 	StudentID               int     `json:"studentId"`

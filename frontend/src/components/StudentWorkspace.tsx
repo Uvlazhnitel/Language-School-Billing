@@ -1,11 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { BalanceDTO, DebtInvoiceDTO, PaymentDTO } from "../lib/payments";
-import { EnrollmentDTO } from "../lib/enrollments";
 import { TranslateFn } from "../lib/i18n";
 import { StudentDTO } from "../lib/students";
-import { InvoiceListItemView } from "../lib/invoices";
-import { StudentActivityItem, StudentNextAction } from "../lib/studentActivity";
-import { StudentDetailPanel } from "./StudentDetailPanel";
 import { EmptyState } from "./EmptyState";
 import { FilterToolbar } from "./FilterToolbar";
 import type {
@@ -33,18 +28,8 @@ type StudentWorkspaceProps = {
   ageFilter: StudentAgeFilter;
   sortOption: StudentSortOption;
   hasActiveStudentFilters: boolean;
-  selectedStudent: StudentDTO | null;
-  detailLoading: boolean;
-  detailEnrollments: EnrollmentDTO[];
-  detailBalance: BalanceDTO | null;
-  detailDebts: DebtInvoiceDTO[];
-  detailPayments: PaymentDTO[];
-  detailMonthInvoices: InvoiceListItemView[];
-  detailNextAction: StudentNextAction | null;
-  detailActivity: StudentActivityItem[];
+  coursesByStudent: Map<number, string[]>;
   t: TranslateFn;
-  deletingPaymentId: number | null;
-  endingEnrollmentId: number | null;
   onQueryChange: (value: string) => void;
   onStatusFilterChange: (value: StudentStatusFilter) => void;
   onDebtFilterChange: (value: StudentDebtFilter) => void;
@@ -54,25 +39,8 @@ type StudentWorkspaceProps = {
   onResetStudentFilters: () => void;
   onAddStudent: () => void;
   onSelectStudent: (student: StudentDTO) => void;
-  onEditStudent: (student: StudentDTO) => void;
-  onToggleActive: (student: StudentDTO) => void;
-  onDeleteStudent: (studentId: number) => void;
-  onAddPayment: () => void;
-  onCopyDebtRu: () => void;
-  onCopyDebtLv: () => void;
-  onDeletePayment: (payment: PaymentDTO) => void;
-  onUpdateEnrollmentPrice: (enrollment: EnrollmentDTO, price: number) => Promise<boolean>;
-  onEndEnrollment: (enrollment: EnrollmentDTO) => void;
-  canDeleteStudent: boolean;
-  canDeletePayment: boolean;
-  onManageEnrollments: () => void;
-  onOpenInvoices: () => void;
-  payerRoleLabel: (relation: string) => string;
-  billingModeLabel: (mode: string) => string;
-  paymentMethodLabel: (method: string) => string;
-  invoiceStatusLabel: (status: string) => string;
+  onPay: (student: StudentDTO) => void;
   formatEUR: (value: number) => string;
-  months: string[];
 };
 
 export function StudentWorkspace({
@@ -85,18 +53,8 @@ export function StudentWorkspace({
   ageFilter,
   sortOption,
   hasActiveStudentFilters,
-  selectedStudent,
-  detailLoading,
-  detailEnrollments,
-  detailBalance,
-  detailDebts,
-  detailPayments,
-  detailMonthInvoices,
-  detailNextAction,
-  detailActivity,
+  coursesByStudent,
   t,
-  deletingPaymentId,
-  endingEnrollmentId,
   onQueryChange,
   onStatusFilterChange,
   onDebtFilterChange,
@@ -106,25 +64,8 @@ export function StudentWorkspace({
   onResetStudentFilters,
   onAddStudent,
   onSelectStudent,
-  onEditStudent,
-  onToggleActive,
-  onDeleteStudent,
-  onAddPayment,
-  onCopyDebtRu,
-  onCopyDebtLv,
-  onDeletePayment,
-  onUpdateEnrollmentPrice,
-  onEndEnrollment,
-  canDeleteStudent,
-  canDeletePayment,
-  onManageEnrollments,
-  onOpenInvoices,
-  payerRoleLabel,
-  billingModeLabel,
-  paymentMethodLabel,
-  invoiceStatusLabel,
+  onPay,
   formatEUR,
-  months,
 }: StudentWorkspaceProps) {
   const controls = {
     statusFilter,
@@ -156,28 +97,6 @@ export function StudentWorkspace({
     }
   }, [ageFilter, balanceFilter, debtFilter, sortOption, statusFilter]);
 
-  const studentBalanceMeta = (student: StudentDTO) => {
-    if (student.debt > 0) {
-      return {
-        label: t("label.debt"),
-        value: formatEUR(student.debt),
-        toneClass: "studentBalancePill studentBalancePill--danger",
-      };
-    }
-    if (student.balance > 0) {
-      return {
-        label: t("label.creditOnAccount"),
-        value: formatEUR(student.balance),
-        toneClass: "studentBalancePill studentBalancePill--success",
-      };
-    }
-    return {
-      label: t("label.balance"),
-      value: formatEUR(0),
-      toneClass: "studentBalancePill studentBalancePill--neutral",
-    };
-  };
-
   const handleQuickFilterToggle = (key: StudentQuickFilterKey) => {
     const nextControls = toggleStudentQuickFilter(key, controls);
     if (nextControls.statusFilter !== statusFilter) {
@@ -192,8 +111,8 @@ export function StudentWorkspace({
   };
 
   return (
-    <div className="studentWorkspace">
-      <div className="studentSidebar">
+    <div className="studentDirectory">
+      <div>
         <FilterToolbar
           primaryAction={<button onClick={onAddStudent}>{t("button.addStudent")}</button>}
           search={
@@ -208,9 +127,9 @@ export function StudentWorkspace({
             <div className="quickFilterChips">
               {(
                 [
+                  ["all", t("work.all")],
                   ["active", t("chip.studentActive")],
                   ["debt", t("chip.studentDebt")],
-                  ["recent", t("chip.studentRecent")],
                 ] as Array<[StudentQuickFilterKey, string]>
               ).map(([key, label]) => (
                 <button
@@ -305,72 +224,41 @@ export function StudentWorkspace({
             />
           )
         ) : (
-          <div className="studentListPane">
-            {students.map((student) => {
-              const selected = selectedStudent?.id === student.id;
-              const balanceMeta = studentBalanceMeta(student);
-              return (
-                <button
-                  key={student.id}
-                  type="button"
-                  className={`studentListItem ${selected ? "active" : ""}`}
-                  onClick={() => onSelectStudent(student)}
-                >
-                  <div className="studentListItemTop">
-                    <strong>{student.fullName}</strong>
-                    <span className={`statusDot ${student.isActive ? "active" : "inactive"}`}>
-                      {student.isActive ? t("status.active") : t("status.inactive")}
-                    </span>
-                  </div>
-                  <div className="studentListItemMeta">
-                    <span>{student.phone || t("student.noPhone")}</span>
-                    <span>{student.email || t("student.noEmail")}</span>
-                  </div>
-                  <div className="studentListItemFooter">
-                    <span className="studentListItemBalanceLabel">{balanceMeta.label}</span>
-                    <span className={balanceMeta.toneClass}>{balanceMeta.value}</span>
-                  </div>
-                </button>
-              );
-            })}
+          <div className="tableWrap">
+            <table className="directoryTable">
+              <thead>
+                <tr>
+                  <th>{t("attendance.student")}</th>
+                  <th>{t("tabs.courses")}</th>
+                  <th>{t("field.status")}</th>
+                  <th>{t("work.totalDebt")}</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {students.map((student) => (
+                  <tr key={student.id}>
+                    <td>
+                      <button className="linkButton" onClick={() => onSelectStudent(student)}>
+                        {student.fullName}
+                      </button>
+                    </td>
+                    <td>{coursesByStudent.get(student.id)?.join(" · ") || "—"}</td>
+                    <td>
+                      <span className={"statusPill " + (student.isActive ? "success" : "")}>
+                        {t(student.isActive ? "status.active" : "status.inactive")}
+                      </span>
+                    </td>
+                    <td>{formatEUR(student.debt)}</td>
+                    <td>
+                      <button onClick={() => onPay(student)}>{t("button.takePayment")}</button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         )}
-      </div>
-
-      <div className="studentMainPanel">
-        <StudentDetailPanel
-          student={selectedStudent}
-          loading={detailLoading}
-          enrollments={detailEnrollments}
-          balance={detailBalance}
-          debts={detailDebts}
-          payments={detailPayments}
-          monthInvoices={detailMonthInvoices}
-          nextAction={detailNextAction}
-          activity={detailActivity}
-          t={t}
-          payerRoleLabel={payerRoleLabel}
-          billingModeLabel={billingModeLabel}
-          paymentMethodLabel={paymentMethodLabel}
-          invoiceStatusLabel={invoiceStatusLabel}
-          formatEUR={formatEUR}
-          months={months}
-          deletingPaymentId={deletingPaymentId}
-          endingEnrollmentId={endingEnrollmentId}
-          canDeletePayment={canDeletePayment}
-          onEditStudent={() => selectedStudent && onEditStudent(selectedStudent)}
-          onToggleActive={selectedStudent ? () => onToggleActive(selectedStudent) : undefined}
-          onDeleteStudent={selectedStudent ? () => onDeleteStudent(selectedStudent.id) : undefined}
-          canDeleteStudent={canDeleteStudent}
-          onAddPayment={onAddPayment}
-          onCopyDebtRu={onCopyDebtRu}
-          onCopyDebtLv={onCopyDebtLv}
-          onDeletePayment={onDeletePayment}
-          onUpdateEnrollmentPrice={onUpdateEnrollmentPrice}
-          onEndEnrollment={onEndEnrollment}
-          onManageEnrollments={onManageEnrollments}
-          onOpenInvoices={onOpenInvoices}
-        />
       </div>
     </div>
   );

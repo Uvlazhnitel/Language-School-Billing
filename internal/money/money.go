@@ -13,3 +13,6 @@ func CentsToEuros(cents int64) float64 {
 func MulFloatToCents(qty float64, unitCents int64) int64 {
 	return int64(math.Round(qty * float64(unitCents)))
 }
+
+// RemainingCents is the unpaid part of an invoice.
+func RemainingCents(total, paid int64) int64 { return max(total-paid, 0) }

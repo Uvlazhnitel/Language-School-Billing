@@ -6,6 +6,7 @@ export type PaymentInput = {
   amount: number;
   method: PaymentMethod;
   note: string;
+  paidAt?: string;
 };
 export type PaymentRequest = PaymentInput & { operationId: string; paidAt: string };
 export type PaymentSubmissionState = {
@@ -52,9 +53,10 @@ export async function submitPayment(
       previous.invoiceId !== input.invoiceId ||
       previous.amount !== input.amount ||
       previous.method !== input.method ||
-      previous.note !== input.note
+      previous.note !== input.note ||
+      (input.paidAt !== undefined && previous.paidAt !== input.paidAt)
     ) {
-      state.request = { ...input, operationId: uuid(), paidAt: today() };
+      state.request = { ...input, operationId: uuid(), paidAt: input.paidAt ?? today() };
     }
     const result = await send(state.request!);
     state.request = null;
