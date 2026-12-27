@@ -1,6 +1,8 @@
 import { useEffect, useRef } from "react";
 import type { ReleaseNoticeContent } from "../../lib/api/types";
 import type { TranslateFn } from "../../lib/i18n";
+import { ControlIcon } from "../ControlIcon";
+
 type Props = { content: ReleaseNoticeContent; onClose: () => void; t: TranslateFn };
 export function ReleaseNoticeModal({ content, onClose, t }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -52,11 +54,11 @@ export function ReleaseNoticeModal({ content, onClose, t }: Props) {
         <button
           autoFocus
           type="button"
-          className="releaseNoticeClose"
+          className="controlIconButton"
           aria-label={t("button.close")}
           onClick={onClose}
         >
-          ×
+          <ControlIcon name="close" />
         </button>
       </header>
       <div

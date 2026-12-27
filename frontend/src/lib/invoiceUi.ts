@@ -27,11 +27,19 @@ export type InvoiceRowAction =
 
 type InvoiceActionState = { status: InvoiceStatus; pdfReady?: boolean; canReopenDraft?: boolean };
 
+export function isOpenInvoiceStatus(status: string): boolean {
+  return status === "issued" || status === "issued_pending_pdf";
+}
+
+export function canPayInvoice(status: string, remaining: number | undefined): boolean {
+  return isOpenInvoiceStatus(status) && remaining !== undefined && remaining > 0;
+}
+
 export function getInvoiceRowActions(invoice: InvoiceActionState): {
   primary: InvoiceRowAction;
   menu: InvoiceRowAction[];
 } {
-  const issued = invoice.status === "issued" || invoice.status === "issued_pending_pdf";
+  const issued = isOpenInvoiceStatus(invoice.status);
   const paid = invoice.status === "paid" || invoice.status === "paid_pending_pdf";
   const primary: InvoiceRowAction =
     invoice.status === "draft"

@@ -1,3 +1,6 @@
+import type { JournalHistoryDetail, JournalHistoryFilter, JournalHistoryList } from "./journalHistory";
+import type { MonthlyTeacherHours, TeacherHoursList, TeacherHoursRequest, TeacherHoursReview } from "./teacherHours";
+import type { PhotoSession, PhotoReviewRequest } from "./journalVision";
 export type TransportCapabilities = {
   canDownloadPdf: boolean;
   canSendEmail: boolean;
@@ -192,6 +195,7 @@ export type CourseDTO = {
 };
 
 export type EnrollmentDTO = {
+  isActive?: boolean;
   id: number;
   version: number;
   studentId: number;
@@ -237,6 +241,8 @@ export type CourseMonthSubscriptionDTO = {
 };
 
 export type InvoiceListItem = {
+  paid?: number;
+  remaining?: number;
   id: number;
   version: number;
   studentId: number;
@@ -321,6 +327,7 @@ export type IssueAllResult = {
 export type PaymentDTO = {
   id: number;
   studentId: number;
+  receiptId?: number;
   invoiceId?: number;
   paidAt: string;
   amount: number;
@@ -359,6 +366,7 @@ export type DebtInvoiceDTO = {
 };
 
 export type BalanceDTO = {
+  unallocatedCredit?: number;
   studentId: number;
   studentName: string;
   totalInvoiced: number;
@@ -414,16 +422,20 @@ export type MonthOverviewDTO = {
   totalDebt: number;
 };
 
-export type RecentPaymentDTO = {
-  id: number;
+export type PaymentReceiptDTO = {
+  id: string;
   studentId: number;
   studentName: string;
-  invoiceId?: number;
   amount: number;
-  method: string;
+  method: PaymentMethod;
   paidAt: string;
   note: string;
-};
+  allocations: { invoiceId: number; invoiceNumber?: string; amount: number }[];
+  unallocatedAmount: number;
+} & (
+  | { receiptId: number; legacyPaymentId?: never }
+  | { receiptId?: never; legacyPaymentId: number }
+);
 
 export type AuditLogItem = {
   id: number;
@@ -471,6 +483,258 @@ export type ReleaseNotice = {
   content: Record<string, ReleaseNoticeContent>;
 };
 export type ReleaseNoticeResult = { serverNow: string; notice: ReleaseNotice | null };
+
+export type JournalLessonColumn = {
+  date: string;
+  sourceColumn: number;
+};
+
+export type JournalWarning = {
+  code: string;
+  sourceSheet: string;
+  sourceRow?: number;
+  sourceColumn?: number;
+  rawValue?: string;
+};
+
+export type JournalStudent = {
+  rawName: string;
+  sourceRow: number;
+  attendanceEntries: Array<JournalLessonColumn & { hours: number | null }>;
+  totalHours: number;
+  warnings: JournalWarning[];
+};
+
+export type JournalBlock = {
+  sourceSheet: string;
+  sourceStartRow: number;
+  sourceLabel?: string;
+  listedStudentCount?: number;
+  lessonType: "group" | "individual" | "unknown";
+  lessonColumns: JournalLessonColumn[];
+  students: JournalStudent[];
+  teacherHours: number;
+  provisional: boolean;
+  warnings: JournalWarning[];
+};
+
+export type JournalPreview = {
+  teacherId: number;
+  year: number;
+  month: number;
+  sourceFilename: string;
+  sourceType?: "photo" | "xlsx";
+  blocks: JournalBlock[];
+  warnings: JournalWarning[];
+  summary: {
+    blockCount: number;
+    groupBlocks: number;
+    individualBlocks: number;
+    studentRows: number;
+    studentHours: number;
+    teacherHours: number;
+    provisional: boolean;
+  };
+};
+
+export type JournalBlockKey = Pick<JournalBlock, "sourceSheet" | "sourceStartRow">;
+
+export type JournalCourseContext = {
+  courseId: number;
+  name: string;
+  courseActive: boolean;
+  enrollmentActive: boolean;
+};
+
+export type JournalStudentCandidate = {
+  id: number;
+  displayName: string;
+  isActive: boolean;
+  teacherCourses: JournalCourseContext[];
+};
+
+export type JournalCourseCandidate = {
+  id: number;
+  name: string;
+  type: JournalBlock["lessonType"];
+  isActive: boolean;
+  validEnrollments: number;
+  belongsToTeacher: boolean;
+};
+
+export type JournalMatchWarning = {
+  code: string;
+  relatedBlocks?: JournalBlockKey[];
+};
+
+export type JournalParsingReview = {
+  id: string;
+  warning: JournalWarning;
+  blocking: boolean;
+  resolved: boolean;
+  canAcknowledge: boolean;
+  acknowledged: boolean;
+};
+
+export type JournalStudentMatch = {
+  sourceRow: number;
+  rawName: string;
+  studentId?: number;
+  displayName?: string;
+  status: "matched" | "ambiguous" | "not_found" | "excluded";
+  candidates: JournalStudentCandidate[];
+  candidateCount: number;
+  excluded: boolean;
+  exclusionReason?: string;
+  enrollment: {
+    status: "valid" | "missing" | "inactive" | "incompatible" | "unresolved";
+    enrollmentId?: number;
+    billingMode?: BillingMode;
+  };
+  warnings: JournalMatchWarning[];
+};
+
+export type JournalBlockMatch = JournalBlockKey & {
+  sourceLabel?: string;
+  lessonType: JournalBlock["lessonType"];
+  courseId?: number;
+  courseStatus: "matched" | "ambiguous" | "no_compatible_course" | "excluded";
+  candidates: JournalCourseCandidate[];
+  students: JournalStudentMatch[];
+  warnings: JournalMatchWarning[];
+  parsingWarnings: JournalParsingReview[];
+  ready: boolean;
+  excluded: boolean;
+};
+
+export type JournalMatchingResult = {
+  blocks: JournalBlockMatch[];
+  parsingWarnings: JournalParsingReview[];
+  summary: {
+    matchedStudents: number;
+    studentsRequiringReview: number;
+    matchedBlocks: number;
+    blocksRequiringCourseSelection: number;
+    enrollmentIssues: number;
+    parsingWarningsRequiringReview: number;
+    excludedStudents: number;
+    includedStudents: number;
+    ready: boolean;
+  };
+};
+
+export type JournalImportPreview = JournalPreview & { matching: JournalMatchingResult; sourceFingerprint: string };
+
+// Undefined means use automatic suggestions; zero explicitly clears a selection.
+export type JournalStudentDecision = {
+  sourceRow: number;
+  studentId?: number;
+  excluded?: boolean;
+  exclusionReason?: string;
+};
+
+export type JournalBlockDecision = JournalBlockKey & {
+  courseId?: number;
+  students?: JournalStudentDecision[];
+};
+
+export type JournalDecisions = {
+  blocks: JournalBlockDecision[];
+  acknowledgedWarnings: string[];
+};
+
+export type JournalPairKey = { studentId: number; courseId: number };
+export type JournalPairDecision = JournalPairKey & {
+  sourceKey: string;
+  complete: boolean;
+  overlapConfirmed: boolean;
+  zeroConfirmed: boolean;
+  subscriptionQuantity?: number;
+  subscriptionConfirmed: boolean;
+  excluded: boolean;
+  exclusionReason?: string;
+};
+export type JournalPrepareRequest = {
+  sourceFingerprint: string;
+  decisions: JournalDecisions;
+  expectedMatches: Array<JournalBlockKey & {
+    courseId: number;
+    students: Array<{ sourceRow: number; studentId: number; excluded: boolean }>;
+  }>;
+  pairs?: JournalPairDecision[];
+  reviewedSnapshot?: string;
+  priorConfirmedId?: string;
+};
+export type JournalPairReview = JournalPairKey & {
+  sourceKey: string;
+  studentName: string;
+  courseName: string;
+  lessonType: JournalBlock["lessonType"];
+  enrollmentId: number;
+  billingMode: BillingMode;
+  sources: Array<JournalBlockKey & {
+    sourceRow: number;
+    sourceLabel?: string;
+    rawName: string;
+    lessonType: JournalBlock["lessonType"];
+    entries: JournalStudent["attendanceEntries"];
+  }>;
+  importedHours: number;
+  existingQuantity: number | null;
+  finalQuantity: number | null;
+  difference: number | null;
+  status: string;
+  invoiceStatus?: string;
+  issues: string[];
+  decision: JournalPairDecision;
+};
+export type JournalDraftLine = {
+  enrollmentId: number; description: string; qty: number; unitPriceCents: number; amountCents: number;
+};
+export type JournalInvoiceReview = {
+  studentId: number;
+  studentName: string;
+  invoiceId?: number;
+  status?: string;
+  action: string;
+  beforeTotalCents: number | null;
+  afterTotalCents: number | null;
+  beforeLines: JournalDraftLine[];
+  afterLines: JournalDraftLine[];
+};
+export type JournalImportCounts = {
+  created: number; updated: number; unchanged: number; blocked: number; excluded: number; pending: number;
+  excludedSourceRows: number;
+  photoExcludedItems?: number;
+  draftCreated: number; draftUpdated: number; draftRemoved: number; draftUnchanged: number; draftNoLines: number;
+};
+export type JournalApplyResult = {
+  importId: string; year: number; month: number; summary: JournalImportCounts;
+  provisionalTeacherHours: number; alreadyApplied: boolean;
+};
+export type JournalFinalReview = {
+  importId?: string;
+  snapshotToken: string;
+  ready: boolean;
+  stale: boolean;
+  pairs: JournalPairReview[];
+  invoices: JournalInvoiceReview[];
+  summary: JournalImportCounts;
+  provisionalTeacherHours: number;
+  prior?: {
+    importId: string;
+    appliedAt?: string;
+    sharedPhotos?: string[];
+    pairs: Array<JournalPairKey & {
+      studentName: string; courseName: string; appliedQuantity: number;
+      currentQuantity: number | null; remains: boolean;
+    }>;
+  };
+  priorRequired: boolean;
+  alreadyApplied?: JournalApplyResult;
+};
+
+export type JournalStudentSearch = { candidates: JournalStudentCandidate[]; total: number };
 
 export interface AppTransport {
   visitReleaseNotice(signal?: AbortSignal): Promise<ReleaseNoticeResult>;
@@ -530,6 +794,15 @@ export interface AppTransport {
   setStudentActive(id: number, version: number, active: boolean): Promise<void>;
   deleteStudent(id: number, version: number): Promise<void>;
 
+  listJournalHistory(filter: JournalHistoryFilter, signal?: AbortSignal): Promise<JournalHistoryList>;
+  getJournalHistory(id: string, signal?: AbortSignal): Promise<JournalHistoryDetail>;
+
+  listTeacherHours(year: number, month: number, signal?: AbortSignal): Promise<TeacherHoursList>;
+  reviewTeacherHours(id: number, year: number, month: number, review: TeacherHoursRequest, signal?: AbortSignal): Promise<TeacherHoursReview>;
+  confirmTeacherHours(id: number, year: number, month: number, review: TeacherHoursRequest, snapshotToken: string): Promise<MonthlyTeacherHours>;
+  reopenTeacherHours(id: number, year: number, month: number, version: number): Promise<MonthlyTeacherHours>;
+  updateTeacherRate(id: number, hourlyRateCents: number, expectedRateCents: number): Promise<{ hourlyRateCents: number }>;
+
   listTeachers(q: string): Promise<TeacherDTO[]>;
   createTeacher(fullName: string): Promise<TeacherDTO>;
 
@@ -553,7 +826,7 @@ export interface AppTransport {
   ): Promise<CourseDTO>;
   deleteCourse(id: number, version: number): Promise<void>;
 
-  listEnrollments(studentId?: number, courseId?: number): Promise<EnrollmentDTO[]>;
+  listEnrollments(studentId?: number, courseId?: number, includeInactive?: boolean): Promise<EnrollmentDTO[]>;
   createEnrollment(
     studentId: number,
     courseId: number,
@@ -579,6 +852,18 @@ export interface AppTransport {
   setEnrollmentActive(enrollmentId: number, version: number, active: boolean): Promise<void>;
   deleteEnrollment(enrollmentId: number, version: number): Promise<void>;
 
+  recognizeJournalPhotos(files: File[], teacherId: number, year: number, month: number, signal?: AbortSignal): Promise<PhotoSession>;
+  retryJournalPhoto(id: string, revision: number, file: File, signal?: AbortSignal): Promise<PhotoSession>;
+  getJournalPhotoSession(id: string, signal?: AbortSignal): Promise<PhotoSession>;
+  reviewJournalPhotos(id: string, review: PhotoReviewRequest, signal?: AbortSignal): Promise<PhotoSession>;
+  cancelJournalPhotos(id: string): Promise<void>;
+  rematchJournalPhotos(id: string, revision: number, decisions: JournalDecisions, signal?: AbortSignal): Promise<JournalMatchingResult>;
+  prepareJournalPhotos(id: string, revision: number, review: JournalPrepareRequest, signal?: AbortSignal): Promise<JournalFinalReview>;
+  previewJournalImport(file: File, teacherId: number, year: number, month: number, signal?: AbortSignal): Promise<JournalImportPreview>;
+  prepareJournalImport(file: File, teacherId: number, year: number, month: number, review: JournalPrepareRequest, signal?: AbortSignal): Promise<JournalFinalReview>;
+  applyJournalImport(importId: string, confirmed: boolean): Promise<JournalApplyResult>;
+  rematchJournalImport(preview: JournalPreview, decisions: JournalDecisions, signal?: AbortSignal): Promise<JournalMatchingResult>;
+  searchJournalStudents(teacherId: number, query: string, offset: number, signal?: AbortSignal): Promise<JournalStudentSearch>;
   fetchAttendanceRows(year: number, month: number, courseId?: number): Promise<Row[]>;
   listCourseMonthSubscriptions(
     year: number,
@@ -600,6 +885,8 @@ export interface AppTransport {
   ): Promise<void>;
   addAttendanceHours(year: number, month: number, courseId?: number): Promise<number>;
 
+  studentInvoices(studentId: number): Promise<InvoiceListItem[]>;
+  monthPayments(year: number, month: number): Promise<PaymentReceiptDTO[]>;
   listInvoices(year: number, month: number, status: string): Promise<InvoiceListItem[]>;
   getInvoice(id: number): Promise<InvoiceDTO>;
   generateDrafts(year: number, month: number): Promise<GenerateResult>;
@@ -632,11 +919,12 @@ export interface AppTransport {
     operationId: string
   ): Promise<PaymentDTO>;
   deletePayment(paymentId: number): Promise<void>;
+  deletePaymentReceipt(receiptId: number): Promise<void>;
   listDebtors(): Promise<DebtorDTO[]>;
   invoiceSummary(invoiceId: number): Promise<InvoiceSummaryDTO>;
   studentDebtDetails(studentId: number): Promise<DebtInvoiceDTO[]>;
   studentBalance(studentId: number): Promise<BalanceDTO>;
-  paymentListForStudent(studentId: number): Promise<PaymentDTO[]>;
+  paymentListForStudent(studentId: number): Promise<PaymentReceiptDTO[]>;
   listAuditLogs(filters: {
     q?: string;
     actorLabel?: string;
@@ -649,5 +937,5 @@ export interface AppTransport {
   }): Promise<AuditLogListResult>;
 
   loadMonthOverview(year: number, month: number): Promise<MonthOverviewDTO>;
-  loadRecentPayments(limit?: number): Promise<RecentPaymentDTO[]>;
+  loadRecentPayments(limit?: number): Promise<PaymentReceiptDTO[]>;
 }

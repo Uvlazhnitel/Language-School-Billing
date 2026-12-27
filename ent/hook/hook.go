@@ -92,6 +92,18 @@ func (f InvoiceLineFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value,
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.InvoiceLineMutation", m)
 }
 
+// The JournalImportFunc type is an adapter to allow the use of ordinary
+// function as JournalImport mutator.
+type JournalImportFunc func(context.Context, *ent.JournalImportMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f JournalImportFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.JournalImportMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.JournalImportMutation", m)
+}
+
 // The PaymentFunc type is an adapter to allow the use of ordinary
 // function as Payment mutator.
 type PaymentFunc func(context.Context, *ent.PaymentMutation) (ent.Value, error)
@@ -114,6 +126,18 @@ func (f PaymentOperationFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.V
 		return f(ctx, mv)
 	}
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.PaymentOperationMutation", m)
+}
+
+// The PaymentReceiptFunc type is an adapter to allow the use of ordinary
+// function as PaymentReceipt mutator.
+type PaymentReceiptFunc func(context.Context, *ent.PaymentReceiptMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f PaymentReceiptFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.PaymentReceiptMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.PaymentReceiptMutation", m)
 }
 
 // The ReleaseNoticeViewFunc type is an adapter to allow the use of ordinary
@@ -162,6 +186,18 @@ func (f TeacherFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, err
 		return f(ctx, mv)
 	}
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.TeacherMutation", m)
+}
+
+// The TeacherMonthHoursFunc type is an adapter to allow the use of ordinary
+// function as TeacherMonthHours mutator.
+type TeacherMonthHoursFunc func(context.Context, *ent.TeacherMonthHoursMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f TeacherMonthHoursFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.TeacherMonthHoursMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.TeacherMonthHoursMutation", m)
 }
 
 // The UserFunc type is an adapter to allow the use of ordinary

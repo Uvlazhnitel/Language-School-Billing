@@ -279,6 +279,39 @@ var (
 			},
 		},
 	}
+	// JournalImportsColumns holds the columns for the "journal_imports" table.
+	JournalImportsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "import_id", Type: field.TypeString, Unique: true},
+		{Name: "teacher_id", Type: field.TypeInt},
+		{Name: "year", Type: field.TypeInt},
+		{Name: "month", Type: field.TypeInt},
+		{Name: "source_type", Type: field.TypeString, Default: "xlsx"},
+		{Name: "source_filename", Type: field.TypeString},
+		{Name: "source_sha256", Type: field.TypeString},
+		{Name: "outcome_hash", Type: field.TypeString},
+		{Name: "snapshot_hash", Type: field.TypeString},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"prepared", "applied"}, Default: "prepared"},
+		{Name: "plan_json", Type: field.TypeString, Size: 2147483647},
+		{Name: "result_json", Type: field.TypeString, Size: 2147483647, Default: ""},
+		{Name: "prepared_by", Type: field.TypeInt},
+		{Name: "applied_by", Type: field.TypeInt, Nullable: true},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "applied_at", Type: field.TypeTime, Nullable: true},
+	}
+	// JournalImportsTable holds the schema information for the "journal_imports" table.
+	JournalImportsTable = &schema.Table{
+		Name:       "journal_imports",
+		Columns:    JournalImportsColumns,
+		PrimaryKey: []*schema.Column{JournalImportsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "journalimport_teacher_id_year_month_source_sha256_status",
+				Unique:  false,
+				Columns: []*schema.Column{JournalImportsColumns[2], JournalImportsColumns[3], JournalImportsColumns[4], JournalImportsColumns[7], JournalImportsColumns[10]},
+			},
+		},
+	}
 	// PaymentsColumns holds the columns for the "payments" table.
 	PaymentsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt, Increment: true},
@@ -291,6 +324,7 @@ var (
 		{Name: "credit_origin_note", Type: field.TypeString, Default: ""},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "invoice_id", Type: field.TypeInt, Nullable: true},
+		{Name: "receipt_id", Type: field.TypeInt, Nullable: true},
 		{Name: "student_id", Type: field.TypeInt},
 	}
 	// PaymentsTable holds the schema information for the "payments" table.
@@ -306,8 +340,14 @@ var (
 				OnDelete:   schema.SetNull,
 			},
 			{
-				Symbol:     "payments_students_payments",
+				Symbol:     "payments_payment_receipts_allocations",
 				Columns:    []*schema.Column{PaymentsColumns[10]},
+				RefColumns: []*schema.Column{PaymentReceiptsColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+			{
+				Symbol:     "payments_students_payments",
+				Columns:    []*schema.Column{PaymentsColumns[11]},
 				RefColumns: []*schema.Column{StudentsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -316,12 +356,17 @@ var (
 			{
 				Name:    "payment_student_id_paid_at",
 				Unique:  false,
-				Columns: []*schema.Column{PaymentsColumns[10], PaymentsColumns[1]},
+				Columns: []*schema.Column{PaymentsColumns[11], PaymentsColumns[1]},
 			},
 			{
 				Name:    "payment_invoice_id",
 				Unique:  false,
 				Columns: []*schema.Column{PaymentsColumns[9]},
+			},
+			{
+				Name:    "payment_receipt_id",
+				Unique:  false,
+				Columns: []*schema.Column{PaymentsColumns[10]},
 			},
 		},
 	}
@@ -344,6 +389,42 @@ var (
 				Name:    "paymentoperation_actor_id_operation_id",
 				Unique:  true,
 				Columns: []*schema.Column{PaymentOperationsColumns[1], PaymentOperationsColumns[2]},
+			},
+		},
+	}
+	// PaymentReceiptsColumns holds the columns for the "payment_receipts" table.
+	PaymentReceiptsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "amount_cents", Type: field.TypeInt64},
+		{Name: "paid_at", Type: field.TypeTime},
+		{Name: "method", Type: field.TypeEnum, Enums: []string{"cash", "bank"}},
+		{Name: "note", Type: field.TypeString, Default: ""},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "student_id", Type: field.TypeInt},
+	}
+	// PaymentReceiptsTable holds the schema information for the "payment_receipts" table.
+	PaymentReceiptsTable = &schema.Table{
+		Name:       "payment_receipts",
+		Columns:    PaymentReceiptsColumns,
+		PrimaryKey: []*schema.Column{PaymentReceiptsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "payment_receipts_students_student",
+				Columns:    []*schema.Column{PaymentReceiptsColumns[6]},
+				RefColumns: []*schema.Column{StudentsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "paymentreceipt_student_id_paid_at",
+				Unique:  false,
+				Columns: []*schema.Column{PaymentReceiptsColumns[6], PaymentReceiptsColumns[2]},
+			},
+			{
+				Name:    "paymentreceipt_paid_at",
+				Unique:  false,
+				Columns: []*schema.Column{PaymentReceiptsColumns[2]},
 			},
 		},
 	}
@@ -424,12 +505,47 @@ var (
 		{Name: "id", Type: field.TypeInt, Increment: true},
 		{Name: "full_name", Type: field.TypeString},
 		{Name: "is_active", Type: field.TypeBool, Default: true},
+		{Name: "hourly_rate_cents", Type: field.TypeInt64, Default: 1250},
 	}
 	// TeachersTable holds the schema information for the "teachers" table.
 	TeachersTable = &schema.Table{
 		Name:       "teachers",
 		Columns:    TeachersColumns,
 		PrimaryKey: []*schema.Column{TeachersColumns[0]},
+	}
+	// TeacherMonthHoursColumns holds the columns for the "teacher_month_hours" table.
+	TeacherMonthHoursColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "version", Type: field.TypeInt, Default: 1},
+		{Name: "teacher_id", Type: field.TypeInt},
+		{Name: "year", Type: field.TypeInt},
+		{Name: "month", Type: field.TypeInt},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"confirmed", "reopened"}, Default: "confirmed"},
+		{Name: "group_quarters", Type: field.TypeInt64},
+		{Name: "individual_quarters", Type: field.TypeInt64},
+		{Name: "total_quarters", Type: field.TypeInt64},
+		{Name: "hourly_rate_cents", Type: field.TypeInt64},
+		{Name: "compensation_cents", Type: field.TypeInt64},
+		{Name: "source_ids_json", Type: field.TypeString, Size: 2147483647},
+		{Name: "available_ids_json", Type: field.TypeString, Size: 2147483647},
+		{Name: "decisions_json", Type: field.TypeString, Size: 2147483647},
+		{Name: "course_totals_json", Type: field.TypeString, Size: 2147483647},
+		{Name: "snapshot_hash", Type: field.TypeString},
+		{Name: "confirmed_at", Type: field.TypeTime},
+		{Name: "confirmed_by", Type: field.TypeInt},
+	}
+	// TeacherMonthHoursTable holds the schema information for the "teacher_month_hours" table.
+	TeacherMonthHoursTable = &schema.Table{
+		Name:       "teacher_month_hours",
+		Columns:    TeacherMonthHoursColumns,
+		PrimaryKey: []*schema.Column{TeacherMonthHoursColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "teachermonthhours_teacher_id_year_month",
+				Unique:  true,
+				Columns: []*schema.Column{TeacherMonthHoursColumns[2], TeacherMonthHoursColumns[3], TeacherMonthHoursColumns[4]},
+			},
+		},
 	}
 	// UsersColumns holds the columns for the "users" table.
 	UsersColumns = []*schema.Column{
@@ -480,12 +596,15 @@ var (
 		EnrollmentsTable,
 		InvoicesTable,
 		InvoiceLinesTable,
+		JournalImportsTable,
 		PaymentsTable,
 		PaymentOperationsTable,
+		PaymentReceiptsTable,
 		ReleaseNoticeViewsTable,
 		SettingsTable,
 		StudentsTable,
 		TeachersTable,
+		TeacherMonthHoursTable,
 		UsersTable,
 		WebSessionsTable,
 	}
@@ -501,7 +620,9 @@ func init() {
 	InvoiceLinesTable.ForeignKeys[0].RefTable = EnrollmentsTable
 	InvoiceLinesTable.ForeignKeys[1].RefTable = InvoicesTable
 	PaymentsTable.ForeignKeys[0].RefTable = InvoicesTable
-	PaymentsTable.ForeignKeys[1].RefTable = StudentsTable
+	PaymentsTable.ForeignKeys[1].RefTable = PaymentReceiptsTable
+	PaymentsTable.ForeignKeys[2].RefTable = StudentsTable
+	PaymentReceiptsTable.ForeignKeys[0].RefTable = StudentsTable
 	ReleaseNoticeViewsTable.ForeignKeys[0].RefTable = UsersTable
 	WebSessionsTable.ForeignKeys[0].RefTable = UsersTable
 }

@@ -22,7 +22,7 @@ describe("LoginScreen", () => {
       />
     );
 
-    expect(markup).toContain("Sign in to StudentDesk");
+    expect(markup).toContain("Sign in to LangSchool");
     expect(markup).toContain("admin");
     expect(markup).toContain("Remember me");
     expect(markup).toContain("Your session expired");

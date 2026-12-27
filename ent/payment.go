@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"langschool/ent/invoice"
 	"langschool/ent/payment"
+	"langschool/ent/paymentreceipt"
 	"langschool/ent/student"
 	"strings"
 	"time"
@@ -23,6 +24,8 @@ type Payment struct {
 	StudentID int `json:"student_id,omitempty"`
 	// InvoiceID holds the value of the "invoice_id" field.
 	InvoiceID *int `json:"invoice_id,omitempty"`
+	// ReceiptID holds the value of the "receipt_id" field.
+	ReceiptID *int `json:"receipt_id,omitempty"`
 	// PaidAt holds the value of the "paid_at" field.
 	PaidAt time.Time `json:"paid_at,omitempty"`
 	// LegacyAmount holds the value of the "legacy_amount" field.
@@ -51,9 +54,11 @@ type PaymentEdges struct {
 	Student *Student `json:"student,omitempty"`
 	// Invoice holds the value of the invoice edge.
 	Invoice *Invoice `json:"invoice,omitempty"`
+	// Receipt holds the value of the receipt edge.
+	Receipt *PaymentReceipt `json:"receipt,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [2]bool
+	loadedTypes [3]bool
 }
 
 // StudentOrErr returns the Student value or an error if the edge
@@ -78,6 +83,17 @@ func (e PaymentEdges) InvoiceOrErr() (*Invoice, error) {
 	return nil, &NotLoadedError{edge: "invoice"}
 }
 
+// ReceiptOrErr returns the Receipt value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e PaymentEdges) ReceiptOrErr() (*PaymentReceipt, error) {
+	if e.Receipt != nil {
+		return e.Receipt, nil
+	} else if e.loadedTypes[2] {
+		return nil, &NotFoundError{label: paymentreceipt.Label}
+	}
+	return nil, &NotLoadedError{edge: "receipt"}
+}
+
 // scanValues returns the types for scanning values from sql.Rows.
 func (*Payment) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
@@ -85,7 +101,7 @@ func (*Payment) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case payment.FieldLegacyAmount:
 			values[i] = new(sql.NullFloat64)
-		case payment.FieldID, payment.FieldStudentID, payment.FieldInvoiceID, payment.FieldAmountCents:
+		case payment.FieldID, payment.FieldStudentID, payment.FieldInvoiceID, payment.FieldReceiptID, payment.FieldAmountCents:
 			values[i] = new(sql.NullInt64)
 		case payment.FieldMethod, payment.FieldNote, payment.FieldAllocationSource, payment.FieldCreditOriginNote:
 			values[i] = new(sql.NullString)
@@ -124,6 +140,13 @@ func (_m *Payment) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.InvoiceID = new(int)
 				*_m.InvoiceID = int(value.Int64)
+			}
+		case payment.FieldReceiptID:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field receipt_id", values[i])
+			} else if value.Valid {
+				_m.ReceiptID = new(int)
+				*_m.ReceiptID = int(value.Int64)
 			}
 		case payment.FieldPaidAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
@@ -196,6 +219,11 @@ func (_m *Payment) QueryInvoice() *InvoiceQuery {
 	return NewPaymentClient(_m.config).QueryInvoice(_m)
 }
 
+// QueryReceipt queries the "receipt" edge of the Payment entity.
+func (_m *Payment) QueryReceipt() *PaymentReceiptQuery {
+	return NewPaymentClient(_m.config).QueryReceipt(_m)
+}
+
 // Update returns a builder for updating this Payment.
 // Note that you need to call Payment.Unwrap() before calling this method if this Payment
 // was returned from a transaction, and the transaction was committed or rolled back.
@@ -224,6 +252,11 @@ func (_m *Payment) String() string {
 	builder.WriteString(", ")
 	if v := _m.InvoiceID; v != nil {
 		builder.WriteString("invoice_id=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.ReceiptID; v != nil {
+		builder.WriteString("receipt_id=")
 		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
 	builder.WriteString(", ")

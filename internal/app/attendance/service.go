@@ -226,6 +226,15 @@ func (s *Service) Upsert(ctx context.Context, studentID, courseID, y, m int, hou
 }
 
 func (s *Service) upsertInTransaction(ctx context.Context, studentID, courseID, y, m int, hours float64) error {
+	if err := s.writeAttendanceInStore(ctx, studentID, courseID, y, m, hours); err != nil {
+		return err
+	}
+	return s.rebuildDraftForStudent(ctx, studentID, y, m)
+}
+
+// writeAttendanceInStore keeps the ordinary attendance lock and record
+// behavior, with draft recalculation owned by the caller's transaction.
+func (s *Service) writeAttendanceInStore(ctx context.Context, studentID, courseID, y, m int, hours float64) error {
 	invoiceStatus, _, err := s.getMonthInvoiceStatus(ctx, studentID, y, m)
 	if err != nil {
 		return err
@@ -246,7 +255,7 @@ func (s *Service) upsertInTransaction(ctx context.Context, studentID, courseID, 
 		if _, err = am.Update().SetHours(hours).Save(ctx); err != nil {
 			return err
 		}
-		return s.rebuildDraftForStudent(ctx, studentID, y, m)
+		return nil
 	}
 	if !ent.IsNotFound(err) {
 		return err
@@ -269,7 +278,7 @@ func (s *Service) upsertInTransaction(ctx context.Context, studentID, courseID, 
 		Save(ctx); err != nil {
 		return err
 	}
-	return s.rebuildDraftForStudent(ctx, studentID, y, m)
+	return nil
 }
 
 // AddOneForFilter increments tracked hours by 0.25 for all attendance

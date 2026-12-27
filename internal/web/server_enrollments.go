@@ -17,7 +17,12 @@ func (s *Server) handleEnrollmentsList(w http.ResponseWriter, r *http.Request) {
 		writeBadRequest(w, err.Error())
 		return
 	}
-	items, err := s.svc.EnrollmentList(r.Context(), studentID, courseID)
+	includeInactive, err := parseBoolDefault(r.URL.Query().Get("includeInactive"), false)
+	if err != nil {
+		writeBadRequest(w, err.Error())
+		return
+	}
+	items, err := s.svc.EnrollmentListWithHistory(r.Context(), studentID, courseID, includeInactive)
 	if err != nil {
 		writeError(w, err)
 		return

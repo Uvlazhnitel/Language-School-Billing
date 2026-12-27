@@ -65,6 +65,11 @@ func InvoiceID(v int) predicate.Payment {
 	return predicate.Payment(sql.FieldEQ(FieldInvoiceID, v))
 }
 
+// ReceiptID applies equality check predicate on the "receipt_id" field. It's identical to ReceiptIDEQ.
+func ReceiptID(v int) predicate.Payment {
+	return predicate.Payment(sql.FieldEQ(FieldReceiptID, v))
+}
+
 // PaidAt applies equality check predicate on the "paid_at" field. It's identical to PaidAtEQ.
 func PaidAt(v time.Time) predicate.Payment {
 	return predicate.Payment(sql.FieldEQ(FieldPaidAt, v))
@@ -143,6 +148,36 @@ func InvoiceIDIsNil() predicate.Payment {
 // InvoiceIDNotNil applies the NotNil predicate on the "invoice_id" field.
 func InvoiceIDNotNil() predicate.Payment {
 	return predicate.Payment(sql.FieldNotNull(FieldInvoiceID))
+}
+
+// ReceiptIDEQ applies the EQ predicate on the "receipt_id" field.
+func ReceiptIDEQ(v int) predicate.Payment {
+	return predicate.Payment(sql.FieldEQ(FieldReceiptID, v))
+}
+
+// ReceiptIDNEQ applies the NEQ predicate on the "receipt_id" field.
+func ReceiptIDNEQ(v int) predicate.Payment {
+	return predicate.Payment(sql.FieldNEQ(FieldReceiptID, v))
+}
+
+// ReceiptIDIn applies the In predicate on the "receipt_id" field.
+func ReceiptIDIn(vs ...int) predicate.Payment {
+	return predicate.Payment(sql.FieldIn(FieldReceiptID, vs...))
+}
+
+// ReceiptIDNotIn applies the NotIn predicate on the "receipt_id" field.
+func ReceiptIDNotIn(vs ...int) predicate.Payment {
+	return predicate.Payment(sql.FieldNotIn(FieldReceiptID, vs...))
+}
+
+// ReceiptIDIsNil applies the IsNil predicate on the "receipt_id" field.
+func ReceiptIDIsNil() predicate.Payment {
+	return predicate.Payment(sql.FieldIsNull(FieldReceiptID))
+}
+
+// ReceiptIDNotNil applies the NotNil predicate on the "receipt_id" field.
+func ReceiptIDNotNil() predicate.Payment {
+	return predicate.Payment(sql.FieldNotNull(FieldReceiptID))
 }
 
 // PaidAtEQ applies the EQ predicate on the "paid_at" field.
@@ -513,6 +548,29 @@ func HasInvoice() predicate.Payment {
 func HasInvoiceWith(preds ...predicate.Invoice) predicate.Payment {
 	return predicate.Payment(func(s *sql.Selector) {
 		step := newInvoiceStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasReceipt applies the HasEdge predicate on the "receipt" edge.
+func HasReceipt() predicate.Payment {
+	return predicate.Payment(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, ReceiptTable, ReceiptColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasReceiptWith applies the HasEdge predicate on the "receipt" edge with a given conditions (other predicates).
+func HasReceiptWith(preds ...predicate.PaymentReceipt) predicate.Payment {
+	return predicate.Payment(func(s *sql.Selector) {
+		step := newReceiptStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

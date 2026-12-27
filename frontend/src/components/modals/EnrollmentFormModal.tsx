@@ -1,4 +1,4 @@
-import type { Ref } from "react";
+import { useEffect, useId, useRef, type Ref } from "react";
 import type { CourseDTO } from "../../lib/courses";
 import type { EnrollmentDTO } from "../../lib/enrollments";
 import type { StudentDTO } from "../../lib/students";
@@ -13,6 +13,7 @@ type EnrollmentFormModalProps = {
   filteredStudents: StudentDTO[];
   selectedStudent?: StudentDTO | null;
   studentLocked?: boolean;
+  courseLocked?: boolean;
   courseId: number;
   mode: "per_lesson" | "subscription";
   chargeMaterials: boolean;
@@ -44,6 +45,7 @@ export function EnrollmentFormModal({
   filteredStudents,
   selectedStudent,
   studentLocked = false,
+  courseLocked = false,
   courseId,
   mode,
   chargeMaterials,
@@ -66,6 +68,20 @@ export function EnrollmentFormModal({
   onCancel,
   t,
 }: EnrollmentFormModalProps) {
+  const courseFieldId = useId();
+  const titleId = useId();
+  const dialog = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const previous = document.activeElement;
+    dialog.current?.focus({ preventScroll: true });
+    return () => {
+      if (previous instanceof HTMLElement && previous.isConnected) {
+        previous.focus({ preventScroll: true });
+      }
+    };
+  }, []);
+
   function courseOptionLabel(course: CourseDTO): string {
     const typeLabel = courseTypeLabel(course.type, t);
     return course.teacherName
@@ -75,8 +91,36 @@ export function EnrollmentFormModal({
 
   return (
     <div className="modal">
-      <div className="modalBody">
-        <h3>{editing ? t("modal.editEnrollment") : t("modal.addEnrollment")}</h3>
+      <div
+        className="modalBody"
+        ref={dialog}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") {
+            event.preventDefault();
+            onCancel();
+            return;
+          }
+          if (event.key !== "Tab") return;
+          const stops = event.currentTarget.querySelectorAll<HTMLElement>(
+            "button:not(:disabled), input:not(:disabled), select:not(:disabled)"
+          );
+          const first = stops[0];
+          const last = stops[stops.length - 1];
+          const active = document.activeElement;
+          if (event.shiftKey && (active === first || active === event.currentTarget)) {
+            event.preventDefault();
+            last?.focus();
+          } else if (!event.shiftKey && active === last) {
+            event.preventDefault();
+            first?.focus();
+          }
+        }}
+      >
+        <h3 id={titleId}>{editing ? t("modal.editEnrollment") : t("modal.addEnrollment")}</h3>
 
         <div className="formRow">
           <label>{t("field.student")}</label>
@@ -92,7 +136,9 @@ export function EnrollmentFormModal({
                 }}
                 onFocus={() => onStudentPickerOpenChange(true)}
                 onKeyDown={(e) => {
-                  if (e.key === "Escape") {
+                  if (e.key === "Escape" && studentPickerOpen) {
+                    e.preventDefault();
+                    e.stopPropagation();
                     onStudentPickerOpenChange(false);
                   }
                 }}
@@ -128,10 +174,11 @@ export function EnrollmentFormModal({
         </div>
 
         <div className="formRow">
-          <label>{t("field.course")}</label>
+          <label htmlFor={courseFieldId}>{t("field.course")}</label>
           <select
+            id={courseFieldId}
             value={courseId}
-            disabled={Boolean(editing)}
+            disabled={Boolean(editing) || courseLocked}
             onChange={(e) => onCourseIdChange(parseInt(e.target.value, 10))}
           >
             {allCourses.map((course) => (

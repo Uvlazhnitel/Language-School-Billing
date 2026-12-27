@@ -24,11 +24,6 @@
   --radius-lg: 24px;
   --radius-md: 18px;
   --radius-sm: 14px;
-  --button-radius: 10px;
-  --button-font: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --button-primary: #b85621;
-  --button-primary-hover: #9f4619;
-  --button-border: #ddd6ce;
   --focus: 0 0 0 4px rgba(212, 109, 53, 0.18);
   --layer-modal: 10050;
   --layer-confirm: 10100;
@@ -77,6 +72,14 @@ body {
   box-shadow: var(--shadow-xl);
 }
 
+.authBrand {
+  display: block;
+  width: 144px;
+  max-width: 100%;
+  height: auto;
+  margin-bottom: 18px;
+}
+
 .authCard h1 {
   margin: 0 0 10px;
   font-size: clamp(1.6rem, 3vw, 2.2rem);
@@ -123,26 +126,6 @@ body {
   color: var(--muted-strong);
 }
 
-.authField input {
-  width: 100%;
-  appearance: none;
-  border: 1px solid var(--border-strong);
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.92);
-  color: var(--text);
-  padding: 14px 16px;
-  font: inherit;
-  transition:
-    border-color 0.18s ease,
-    box-shadow 0.18s ease;
-}
-
-.authField input:focus {
-  outline: none;
-  border-color: rgba(212, 109, 53, 0.45);
-  box-shadow: var(--focus);
-}
-
 .authCheckbox {
   display: flex;
   align-items: center;
@@ -150,11 +133,6 @@ body {
   color: var(--muted-strong);
   font-size: 0.94rem;
   font-weight: 700;
-}
-
-.authCheckbox input {
-  width: 16px;
-  height: 16px;
 }
 
 .authSubmit {
@@ -394,39 +372,6 @@ a {
   align-items: center;
 }
 
-.quickFilterChip,
-.filterToggleButton {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 42px;
-  padding: 0 14px;
-  border-radius: 999px;
-  border: 1px solid rgba(133, 102, 69, 0.14);
-  background: rgba(255, 255, 255, 0.8);
-  color: var(--muted-strong);
-  font-weight: 800;
-  transition:
-    border-color 0.18s ease,
-    background-color 0.18s ease,
-    color 0.18s ease,
-    box-shadow 0.18s ease;
-}
-
-.quickFilterChip:hover,
-.filterToggleButton:hover {
-  border-color: rgba(212, 109, 53, 0.25);
-  box-shadow: var(--shadow-md);
-}
-
-.quickFilterChip.active,
-.filterToggleButton.active {
-  color: var(--accent-strong);
-  background: rgba(255, 245, 236, 0.95);
-  border-color: rgba(212, 109, 53, 0.28);
-  box-shadow: 0 10px 18px rgba(212, 109, 53, 0.1);
-}
-
 .searchField {
   width: min(100%, 260px);
   flex: 1 1 220px;
@@ -634,24 +579,31 @@ a {
 
 .invoiceArchiveYear,
 .invoiceArchiveMonth {
-  border-radius: 18px;
-  border: 1px solid rgba(133, 102, 69, 0.12);
-  background: rgba(255, 251, 245, 0.72);
-  padding: 12px 14px;
+  border-radius: var(--control-radius);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  padding: 8px 12px;
 }
 
 .invoiceArchiveYear summary,
 .invoiceArchiveMonth summary {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  justify-content: flex-start;
+  gap: 8px;
+  min-height: var(--control-height);
   cursor: pointer;
-  font-weight: 800;
-  color: var(--ink);
+  font-weight: 650;
+  border-radius: var(--control-radius);
+  color: var(--text);
+}
+.invoiceArchiveYear summary:hover,
+.invoiceArchiveMonth summary:hover {
+  background-color: var(--control-hover);
 }
 
 .invoiceArchiveCount {
+  margin-inline-start: auto;
   color: var(--muted);
   font-size: 13px;
   font-weight: 700;
@@ -1771,163 +1723,6 @@ a {
   }
 }
 
-input,
-select,
-textarea {
-  max-width: 100%;
-  width: auto;
-  min-height: 46px;
-  font: inherit;
-  color: var(--text);
-  background: rgba(255, 255, 255, 0.92);
-  border: 1px solid rgba(133, 102, 69, 0.16);
-  border-radius: 16px;
-  padding: 11px 14px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
-  outline: none;
-  transition:
-    border-color 0.18s ease,
-    box-shadow 0.18s ease,
-    transform 0.12s ease;
-}
-
-input::placeholder {
-  color: #9a8f84;
-}
-
-textarea {
-  max-width: 100%;
-  width: 100%;
-  resize: vertical;
-}
-
-select {
-  padding-right: 42px;
-  appearance: none;
-  background-image:
-    linear-gradient(45deg, transparent 50%, var(--muted) 50%),
-    linear-gradient(135deg, var(--muted) 50%, transparent 50%);
-  background-position:
-    calc(100% - 20px) 52%,
-    calc(100% - 14px) 52%;
-  background-size:
-    6px 6px,
-    6px 6px;
-  background-repeat: no-repeat;
-}
-
-input:focus,
-select:focus,
-textarea:focus {
-  border-color: rgba(212, 109, 53, 0.42);
-  box-shadow: var(--focus);
-}
-
-input:disabled,
-select:disabled,
-textarea:disabled {
-  color: #8e8479;
-  background: rgba(247, 240, 232, 0.92);
-  cursor: not-allowed;
-}
-
-/* Shared action styles; structural controls keep their own layout. */
-button {
-  font-family: var(--button-font);
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.25;
-}
-
-:where(
-  .controls button,
-  .attendanceSheet button,
-  .panel button,
-  .modalActions button,
-  tbody button,
-  .btn,
-  .workspaceActionButton,
-  .secondaryActionButton,
-  .invoiceActionsMenuItem
-) {
-  appearance: none;
-  min-height: 38px;
-  border: 1px solid var(--button-border);
-  border-radius: var(--button-radius);
-  background: #fff;
-  color: var(--muted-strong);
-  padding: 9px 14px;
-  font-family: var(--button-font);
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.25;
-  letter-spacing: 0;
-  cursor: pointer;
-  box-shadow: none;
-  transition:
-    background-color 0.15s ease,
-    border-color 0.15s ease,
-    color 0.15s ease;
-}
-
-:where(
-    .controls button,
-    .attendanceSheet button,
-    .panel button,
-    .modalActions button,
-    tbody button,
-    .btn,
-    .workspaceActionButton,
-    .secondaryActionButton,
-    .invoiceActionsMenuItem
-  ):hover:not(:disabled) {
-  background: #f8f5f0;
-  border-color: #bdb3a7;
-  color: var(--text);
-}
-
-button.btnPrimary,
-button.workspaceActionButtonPrimary {
-  color: #fff;
-  background: var(--button-primary);
-  border-color: var(--button-primary);
-}
-
-button.btnPrimary:hover:not(:disabled),
-button.workspaceActionButtonPrimary:hover:not(:disabled) {
-  background: var(--button-primary-hover);
-  border-color: var(--button-primary-hover);
-  color: #fff;
-}
-
-button.btnDanger {
-  color: #ad3328;
-  background: #fff7f5;
-  border-color: #e9bcb5;
-}
-
-button.btnDanger:hover:not(:disabled) {
-  color: #90271f;
-  background: #fce7e3;
-  border-color: #d78d82;
-}
-
-button:focus-visible {
-  outline: 2px solid var(--accent-strong);
-  outline-offset: 3px;
-}
-
-button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  button {
-    transition: none;
-  }
-}
-
 table {
   width: 100%;
   border-collapse: separate;
@@ -1961,11 +1756,11 @@ tbody td {
   border-bottom: 1px solid rgba(133, 102, 69, 0.08);
 }
 
-tbody tr:last-child td {
+tbody tr:last-child > td {
   border-bottom: none;
 }
 
-tbody tr:hover td {
+tbody tr:hover > td {
   background: rgba(255, 243, 232, 0.55);
 }
 
@@ -1982,55 +1777,42 @@ tfoot td {
 
 .enrollmentTeacherGroup {
   overflow: hidden;
-  border: 1px solid rgba(133, 102, 69, 0.12);
-  border-radius: 18px;
-  background: rgba(255, 255, 255, 0.88);
-  box-shadow: 0 8px 22px rgba(94, 72, 47, 0.07);
+  border: 1px solid var(--border);
+  border-radius: var(--control-radius);
+  background: var(--surface);
+  overflow: hidden;
   transition:
     border-color 0.18s ease,
     box-shadow 0.18s ease;
 }
 
 .enrollmentTeacherGroup--expanded {
-  border-color: rgba(212, 109, 53, 0.22);
-  box-shadow: var(--shadow-md);
+  border-color: var(--border-strong);
 }
 
 .enrollmentTeacherHeader {
   display: flex;
   width: 100%;
-  min-height: 58px;
+  min-height: 52px;
   align-items: center;
+  justify-content: flex-start;
   gap: 12px;
   padding: 10px 16px;
   border: 0;
   color: var(--text);
-  background: linear-gradient(110deg, rgba(255, 249, 242, 0.96), rgba(255, 255, 255, 0.94));
+  background: var(--surface);
   text-align: left;
   cursor: pointer;
 }
 
 .enrollmentTeacherHeader:hover,
-.enrollmentTeacherHeader:focus-visible {
-  background: linear-gradient(110deg, rgba(255, 241, 227, 0.98), rgba(255, 255, 255, 0.96));
+.enrollmentTeacherHeader[aria-expanded="true"] {
+  background: var(--bg-soft);
 }
-
-.enrollmentTeacherHeader:focus-visible {
-  outline: 3px solid rgba(42, 117, 99, 0.22);
-  outline-offset: -3px;
-}
-
-.enrollmentTeacherChevron {
-  display: inline-grid;
-  width: 30px;
-  height: 30px;
-  flex: 0 0 30px;
-  place-items: center;
-  border-radius: 9px;
-  color: var(--accent-strong);
-  background: var(--accent-soft);
-  font-size: 1rem;
-  font-weight: 900;
+.enrollmentTeacherHeader:focus-visible,
+.attendanceTeacherToggle:focus-visible,
+.attendanceCourseToggle:focus-visible {
+  outline-offset: -2px;
 }
 
 .enrollmentTeacherTitle {
@@ -2059,8 +1841,8 @@ tfoot td {
   display: grid;
   gap: 10px;
   padding-top: 10px;
-  border-top: 1px solid rgba(133, 102, 69, 0.1);
-  background: rgba(255, 252, 248, 0.62);
+  border-top: 1px solid var(--border);
+  background: var(--surface);
 }
 
 .enrollmentCourseChips {
@@ -2075,24 +1857,7 @@ tfoot td {
   min-width: 150px;
   gap: 2px;
   padding: 8px 12px;
-  border: 1px solid rgba(133, 102, 69, 0.14);
-  border-radius: 13px;
-  color: var(--text);
-  background: rgba(255, 255, 255, 0.86);
-  box-shadow: none;
   text-align: left;
-}
-
-.enrollmentCourseChip:hover,
-.enrollmentCourseChip:focus-visible {
-  border-color: rgba(212, 109, 53, 0.32);
-  background: #fff;
-}
-
-.enrollmentCourseChip--active {
-  border-color: rgba(212, 109, 53, 0.42);
-  color: var(--accent-strong);
-  background: var(--accent-soft);
 }
 
 .enrollmentCourseChip strong {
@@ -2172,16 +1937,6 @@ tfoot td {
 .enrollmentCompactActions {
   width: 50px;
   text-align: right;
-}
-
-.enrollmentCompactTable tbody .enrollmentRowAction {
-  width: 34px;
-  min-width: 34px;
-  height: 30px;
-  padding: 0;
-  border-radius: 9px;
-  box-shadow: none;
-  line-height: 1;
 }
 
 .empty {
@@ -2298,13 +2053,17 @@ tfoot td {
 }
 
 .messageToastClose {
-  background: none;
-  border: none;
-  color: white;
-  cursor: pointer;
-  font-size: 18px;
-  padding: 0;
-  line-height: 1;
+  --action-text: white;
+  --action-border: transparent;
+  --action-background: transparent;
+  --action-hover: rgb(0 0 0 / 20%);
+  --action-active: rgb(0 0 0 / 30%);
+  margin-block: -6px;
+  flex: none;
+}
+
+.messageToastClose:focus-visible {
+  outline-color: white;
 }
 
 .messageToast.success {
@@ -2481,7 +2240,7 @@ tfoot td {
 }
 
 .studentOnboardingRemove {
-  min-height: 32px;
+  min-height: var(--control-compact-height);
   padding: 6px 10px;
   font-size: 0.78rem;
 }
@@ -2611,11 +2370,6 @@ tfoot td {
   flex: 0 0 auto;
 }
 
-.duplicateMatchActions button,
-.duplicateAlertFooter button {
-  min-height: 42px;
-}
-
 .duplicateAlertFooter {
   display: flex;
   justify-content: flex-end;
@@ -2716,15 +2470,10 @@ tfoot td {
   margin-top: auto;
   padding-top: 16px;
   padding-bottom: 4px;
-  border-top: 1px solid rgba(133, 102, 69, 0.1);
+  border-top: 1px solid var(--border);
   position: sticky;
   bottom: -24px;
-  background: linear-gradient(
-    180deg,
-    rgba(255, 247, 238, 0),
-    rgba(255, 247, 238, 0.92) 24%,
-    rgba(255, 247, 238, 0.98) 100%
-  );
+  background: linear-gradient(180deg, transparent, var(--surface) 24%);
   z-index: 3;
 }
 
@@ -2739,7 +2488,9 @@ tfoot td {
 }
 
 .linkButton {
-  min-height: 0;
+  min-height: var(--control-compact-height);
+  justify-content: flex-start;
+  text-align: start;
   background: none;
   border: none;
   box-shadow: none;
@@ -2790,20 +2541,15 @@ tfoot td {
   display: inline-flex;
 }
 
-.invoiceActionsMenuTrigger {
-  min-width: 88px;
-}
-
 .invoiceActionsMenuPanel {
-  width: 190px;
-  max-width: calc(100vw - 24px);
-  min-width: 190px;
   display: grid;
-  gap: 4px;
-  padding: 8px;
-  border-radius: 18px;
-  border: 1px solid rgba(133, 102, 69, 0.14);
-  background: rgba(255, 255, 255, 0.98);
+  gap: 2px;
+  padding: 6px;
+  max-width: calc(100vw - 24px);
+  border-radius: var(--control-radius);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  overflow-y: auto;
   box-shadow: var(--shadow-lg);
   z-index: 120;
 }
@@ -2814,10 +2560,17 @@ tfoot td {
 
 .invoiceActionsMenuItem {
   width: 100%;
-  display: flex;
-  align-items: center;
   justify-content: flex-start;
   text-align: left;
+  --action-border: transparent;
+  --action-hover-border: transparent;
+}
+.invoiceActionsMenuItem:focus-visible {
+  outline-offset: -2px;
+}
+.invoiceActionsMenuTrigger[aria-expanded="true"] {
+  --action-text: var(--accent-strong);
+  --action-border: var(--accent);
 }
 
 .statusBadge {
@@ -3004,20 +2757,6 @@ tfoot td {
     top: 8px;
     margin-bottom: 14px;
     padding: 10px;
-  }
-
-  .tabs button,
-  .workspaceActionButton,
-  .controls button,
-  .panel button,
-  .modalActions button,
-  tbody button,
-  .btn,
-  input,
-  select {
-    min-height: 42px;
-    padding-top: 9px;
-    padding-bottom: 9px;
   }
 }
 
@@ -3229,49 +2968,40 @@ tfoot td {
 .courseSubject {
   min-width: 0;
   overflow: hidden;
-  border: 1px solid rgba(133, 102, 69, 0.14);
-  border-radius: 18px;
-  background: #fffdfb;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
 }
 .courseCatalog .courseSubjectHeader {
   appearance: none;
   cursor: pointer;
-  font-weight: 800;
+  font-weight: 700;
   display: flex;
   align-items: center;
-  gap: 12px;
+  justify-content: flex-start;
+  gap: 10px;
   width: 100%;
-  min-height: 60px;
-  padding: 12px 16px;
+  min-height: 52px;
+  padding: 10px 14px;
   border: 0;
   border-radius: 0;
   box-shadow: none;
-  background: linear-gradient(110deg, #fff9f2, #fffdfb);
+  background: var(--surface);
   color: var(--text);
   text-align: left;
   transform: none;
 }
-.courseCatalog .courseSubjectHeader:hover {
-  background: linear-gradient(110deg, #fff1e3, #fffdfb);
-  box-shadow: none;
-  transform: none;
+.courseCatalog .courseSubjectHeader:hover,
+.courseCatalog .courseSubjectHeader[aria-expanded="true"] {
+  background: var(--bg-soft);
 }
 .courseSubjectHeader strong {
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.courseSubjectHeader:focus-visible {
-  outline: 3px solid var(--accent);
-  outline-offset: -3px;
-}
-.courseSubjectChevron {
-  display: grid;
-  flex: 0 0 28px;
-  height: 28px;
-  place-items: center;
-  border-radius: 8px;
-  background: var(--accent-soft);
-  color: var(--accent-strong);
+.courseCatalog .courseSubjectHeader:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 .courseSubjectCounts {
   margin-left: auto;
@@ -3281,15 +3011,15 @@ tfoot td {
 }
 .courseVariants {
   border: 0;
-  border-top: 1px solid rgba(133, 102, 69, 0.12);
+  border-top: 1px solid var(--border);
   border-radius: 0;
   box-shadow: none;
 }
-.courseVariants th,
-.courseVariants td {
+.courseVariants > thead > tr > th,
+.courseVariants > tbody > tr > td {
   padding: 10px 14px;
 }
-.courseVariants th {
+.courseVariants > thead > tr > th {
   letter-spacing: 0.06em;
 }
 .courseVariants .coursePrice {
@@ -3301,11 +3031,72 @@ tfoot td {
 }
 .courseCatalog .courseVariantActions button {
   padding: 6px 9px;
-  min-height: 32px;
+  min-height: var(--control-compact-height);
   margin: 2px;
-  border-radius: 10px;
   font-size: 0.82rem;
   box-shadow: none;
+  vertical-align: middle;
+}
+.courseRosterToggle[aria-expanded="true"] {
+  --action-text: var(--accent-strong);
+  --action-border: var(--accent);
+  --action-background: var(--accent-pale);
+}
+.courseVariants > tbody > .courseRosterRow > .courseRosterCell {
+  padding: 0;
+  background: var(--bg-soft);
+}
+.courseRoster {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  min-width: 0;
+  border-top: 1px solid var(--border);
+}
+.courseRosterHeader,
+.courseRosterActions,
+.courseRosterError {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.courseRosterHeader {
+  justify-content: space-between;
+}
+.courseRoster .courseRosterHeader h2 {
+  margin: 0;
+  font-size: 16px;
+}
+.courseRoster p {
+  margin: 0;
+  color: var(--muted-strong);
+}
+.courseRosterSearch {
+  width: min(100%, 360px);
+}
+.courseRosterError {
+  color: var(--control-danger);
+}
+.courseRoster .enrollmentCompactTable {
+  min-width: 0;
+  table-layout: fixed;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.courseRoster .enrollmentCompactTable th {
+  font-size: 13px;
+  letter-spacing: 0;
+}
+.courseRoster .enrollmentCompactTable > tbody > tr > td {
+  background: var(--surface);
+}
+.courseRoster .enrollmentCompactTable > tbody > tr:hover > td {
+  background: var(--bg-soft);
+}
+.courseRoster .enrollmentCompactNote {
+  max-width: none;
+  white-space: normal;
 }
 .courseVisuallyHidden {
   position: absolute;
@@ -3315,6 +3106,12 @@ tfoot td {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+@media (min-width: 1000px) {
+  .courseVariants > tbody > tr > .courseVariantActions {
+    width: 1%;
+    white-space: nowrap;
+  }
+}
 @media (max-width: 760px) {
   .courseCatalog .courseSubjectHeader {
     display: grid;
@@ -3322,8 +3119,9 @@ tfoot td {
     gap: 4px 10px;
     padding: 12px;
   }
-  .courseSubjectChevron {
+  .courseSubjectHeader > .controlDisclosureIcon {
     grid-row: span 2;
+    justify-self: center;
   }
   .courseSubjectCounts {
     grid-column: 2;
@@ -3331,9 +3129,9 @@ tfoot td {
     font-size: 0.76rem;
   }
   .courseVariants,
-  .courseVariants tbody,
-  .courseVariants tr,
-  .courseVariants td {
+  .courseVariants > tbody,
+  .courseVariants > tbody > tr,
+  .courseVariants > tbody > tr > td {
     display: block;
     width: auto;
     min-width: 0;
@@ -3342,18 +3140,17 @@ tfoot td {
     white-space: normal;
     overflow-x: visible;
   }
-  .courseVariants thead {
+  .courseVariants > thead {
     display: none;
   }
-  .courseVariants tr {
+  .courseVariants > tbody > tr {
     padding: 10px 12px;
     border-bottom: 1px solid rgba(133, 102, 69, 0.12);
   }
-  .courseVariants tr:last-child {
+  .courseVariants > tbody > tr:last-child {
     border-bottom: 0;
   }
-  .courseVariants td,
-  .courseVariants .coursePrice {
+  .courseVariants > tbody > tr > td {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
@@ -3363,7 +3160,7 @@ tfoot td {
     text-align: right;
     overflow-wrap: anywhere;
   }
-  .courseVariants td[data-label]::before {
+  .courseVariants > tbody > tr > td[data-label]::before {
     content: attr(data-label);
     color: var(--muted);
     font-size: 0.82rem;
@@ -3373,6 +3170,62 @@ tfoot td {
     justify-content: flex-end;
     flex-wrap: wrap;
     padding-top: 8px;
+  }
+  .courseVariants > tbody > tr.courseRosterRow {
+    padding: 0;
+  }
+  .courseVariants > tbody > .courseRosterRow > .courseRosterCell {
+    display: block;
+    text-align: start;
+  }
+  .courseRosterActions {
+    flex: 1 1 100%;
+  }
+  .courseRosterSearch {
+    width: 100%;
+  }
+  .courseRoster .enrollmentCompactTable,
+  .courseRoster .enrollmentCompactTable > tbody {
+    display: block;
+  }
+  .courseRoster .enrollmentCompactTable > thead {
+    display: none;
+  }
+  .courseRoster .enrollmentCompactTable > tbody > tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 8px;
+    padding: 8px 12px;
+    background: var(--surface);
+  }
+  .courseRoster .enrollmentCompactTable > tbody > tr + tr {
+    border-top: 1px solid var(--border);
+  }
+  .courseRoster .enrollmentCompactTable > tbody > tr > td {
+    align-self: center;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    text-align: start;
+  }
+  .courseRoster .enrollmentCompactTable > tbody > tr > td[data-label] {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px;
+  }
+  .courseRoster .enrollmentCompactTable > tbody > tr > td[data-label]::before {
+    content: attr(data-label);
+    color: var(--muted);
+    font-size: 0.82rem;
+    font-weight: 400;
+  }
+  .courseRoster td.enrollmentCompactActions {
+    grid-area: 1 / 2;
+    width: auto;
+  }
+  .courseRoster .enrollmentMaterialsFlag {
+    justify-self: start;
   }
 }
 
@@ -3426,8 +3279,9 @@ tfoot td {
   display: grid;
   gap: 12px;
   padding: 16px;
-  border: 1px solid #eee5db;
-  border-radius: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--control-radius);
+  background: var(--surface);
 }
 .attendanceToolbarTop,
 .attendanceToolbarFilters {
@@ -3440,12 +3294,6 @@ tfoot td {
   flex: 1 1 300px;
   min-width: 0;
 }
-.attendanceToolbar button,
-.attendanceToolbar select,
-.attendanceToolbar input {
-  padding: 10px 14px;
-  font-size: 14px;
-}
 .attendanceToolbarFilters select {
   flex: 1 1 150px;
   min-width: 0;
@@ -3455,16 +3303,6 @@ tfoot td {
   display: flex;
   flex-wrap: wrap;
   gap: 5px;
-}
-.attendanceStates button {
-  background: transparent;
-  box-shadow: none;
-  border: 1px solid transparent;
-}
-.attendanceStates button[aria-pressed="true"] {
-  background: #ffead9;
-  border-color: #e7b58e;
-  color: #a94716;
 }
 .attendanceResults {
   display: flex;
@@ -3476,8 +3314,8 @@ tfoot td {
   padding: 0 4px;
 }
 .attendanceTeacher {
-  border: 1px solid #eee5db;
-  border-radius: 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--control-radius);
   overflow: hidden;
   min-width: 0;
 }
@@ -3491,14 +3329,21 @@ tfoot td {
   width: 100%;
   display: flex;
   align-items: center;
-  gap: 12px;
+  justify-content: flex-start;
+  gap: 10px;
   text-align: left;
   border: none;
   border-radius: 0;
   box-shadow: none;
-  background: #fffaf4;
-  padding: 16px 20px;
-  color: #252b38;
+  background: var(--surface);
+  padding: 12px 16px;
+  color: var(--text);
+}
+.attendanceTeacherToggle[aria-expanded="true"],
+.attendanceCourseToggle[aria-expanded="true"],
+.attendanceTeacherToggle:hover,
+.attendanceCourseToggle:hover {
+  background: var(--bg-soft);
 }
 .attendanceTeacherToggle > small,
 .attendanceCourseToggle > small {
@@ -3513,7 +3358,7 @@ tfoot td {
   padding: 0 16px 12px;
 }
 .attendanceCourse {
-  border-top: 1px solid #eee5db;
+  border-top: 1px solid var(--border);
 }
 .attendanceCourseToggle {
   padding: 12px 8px;
@@ -3570,18 +3415,15 @@ tfoot td {
 .attendanceStepper input {
   width: 104px;
   min-width: 0;
-  min-height: 36px;
-  padding: 8px;
+  min-height: var(--control-compact-height);
+  padding: 6px 8px;
   text-align: center;
-  font-size: 15px;
+  font-size: 16px;
 }
 .attendanceStepper button {
-  min-height: 30px;
-  padding: 5px;
-  width: 30px;
-  height: 30px;
-  border-radius: 10px;
-  box-shadow: none;
+  min-height: var(--control-compact-height);
+  width: var(--control-compact-height);
+  padding: 0;
 }
 .attendanceSaveState {
   min-height: 16px;
@@ -3633,13 +3475,12 @@ tfoot td {
   border: 1px dashed #eee5db;
   border-radius: 18px;
 }
-.attendanceSheet button:focus-visible,
-.attendanceSheet input:focus-visible,
-.attendanceSheet select:focus-visible {
-  outline: 2px solid #bd571e;
-  outline-offset: 3px;
-}
 @media (max-width: 760px) {
+  .attendanceSheet,
+  .attendanceToolbar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .attendanceSummary {
     gap: 12px 20px;
     padding: 14px;
@@ -3717,6 +3558,12 @@ tfoot td {
   }
 }
 
+@media (max-width: 360px) {
+  .attendanceToolbarTop button {
+    flex: 1 1 auto;
+  }
+}
+
 /* Float outside the workspace; reserve a separate strip when side gutters are narrow. */
 .releaseNoticeTrigger {
   position: fixed;
@@ -3766,16 +3613,6 @@ tfoot td {
   border-bottom: 1px solid #eee2d4;
   background: #fffdf9;
   flex-shrink: 0;
-}
-.releaseNoticeClose {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  border: 1px solid #eaded0;
-  background: white;
-  font-size: 28px;
-  cursor: pointer;
-  color: var(--text);
 }
 .releaseNoticeScroll {
   overflow-y: auto;
@@ -3890,25 +3727,13 @@ tfoot td {
   }
 }
 
-/* Larger targets on touch screens, including dense table actions. */
-@media (pointer: coarse) {
-  .controls button,
-  .modalActions button,
-  .workspaceActionButton,
-  .secondaryActionButton,
-  .tabs button,
-  .btn,
-  .courseCatalog .courseVariantActions button {
-    min-height: 44px;
-  }
-}
-
 /* Fixed positions for invoice-list actions; other action groups stay independent. */
 .invoiceListActions {
   display: grid;
-  grid-template-columns: 176px 40px;
+  grid-template-columns: minmax(0, 1fr) var(--control-compact-height);
   gap: 8px;
-  width: 224px;
+  width: max-content;
+  max-width: 100%;
   margin-left: auto;
   align-items: center;
 }
@@ -3917,22 +3742,9 @@ tfoot td {
 }
 .invoiceListPrimary {
   width: 100%;
-  white-space: nowrap;
 }
 .invoiceListMenuSlot {
-  width: 40px;
-}
-.invoiceListMenuSlot .invoiceActionsMenuTrigger {
-  min-width: 0;
-  width: 40px;
-  padding: 8px;
-  font-size: 22px;
-  line-height: 1;
-}
-@media (pointer: coarse) {
-  .invoiceListActions button {
-    min-height: 44px;
-  }
+  width: var(--control-compact-height);
 }
 
 /* Sorting headings stay visually part of the table, rather than action buttons. */
@@ -3943,7 +3755,7 @@ tfoot td {
   justify-content: flex-start;
   gap: 7px;
   max-width: 100%;
-  min-height: 32px;
+  min-height: var(--control-compact-height);
   padding: 3px 0;
   border: 0;
   border-radius: 4px;
@@ -3967,9 +3779,13 @@ tfoot td {
 }
 .tableSortArrow {
   flex-shrink: 0;
-  color: #a8a19a;
-  font-size: 15px;
-  letter-spacing: 0;
+  color: var(--muted);
+  width: 14px;
+  height: 14px;
+}
+.tableSortArrow .controlIcon {
+  width: 100%;
+  height: 100%;
 }
 .tableSortArrow--active {
   color: var(--accent-strong);
@@ -3981,21 +3797,6 @@ tfoot td {
   align-items: center;
   gap: 8px;
   margin: 4px 0 10px;
-}
-.tableSortReset {
-  min-height: 32px;
-  padding: 6px 8px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--muted-strong);
-  font-size: 12px;
-  cursor: pointer;
-  box-shadow: none;
-}
-.tableSortReset:hover:not(:disabled) {
-  color: var(--accent-strong);
-  background: var(--accent-pale);
 }
 .tableSortMobile {
   display: none;
@@ -4019,15 +3820,499 @@ tfoot td {
   .tableSortMobile select {
     min-width: 0;
     max-width: 100%;
-    font-size: 13px;
     padding-block: 9px;
   }
   .tableSortMobile label select {
     width: 100%;
   }
 }
-@media (pointer: coarse) {
-  .tableSortHeader, .tableSortReset, .tableSortMobile select {
-    min-height: 44px;
+
+.journalImportModal form {
+  margin-bottom: 16px;
+}
+
+.journalFormActions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+
+.journalPreview {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.journalPreview h4 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.journalStats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.journalStats > div {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+
+.journalStats dt, .journalBlock small {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.journalStats dd {
+  font-size: 1.4rem;
+  font-weight: 700;
+  margin: 4px 0 0;
+}
+
+.journalBlock {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px;
+  min-width: 0;
+}
+
+.journalBlock summary {
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.journalBlock summary > span {
+  display: inline-block;
+  vertical-align: middle;
+  margin: 0 12px 0 4px;
+}
+
+.journalBlock[open] summary {
+  margin-bottom: 10px;
+}
+
+.journalTableWrap {
+  overflow-x: auto;
+}
+
+.journalTableWrap table {
+  width: 100%;
+}
+
+.journalTableWrap th, .journalTableWrap td {
+  white-space: nowrap;
+}
+
+.journalTableWrap th[scope="row"] {
+  white-space: normal;
+  min-width: 120px;
+  text-align: left;
+}
+
+.journalTableWrap th[scope="col"]:not(:first-child), .journalTableWrap td {
+  text-align: right;
+}
+
+.journalWarnings {
+  background: #fff7e6;
+  color: #854d0e;
+  border: 1px solid #f5d69c;
+  border-radius: 8px;
+  padding: 10px 12px;
+  overflow-wrap: anywhere;
+}
+
+.journalBlock .journalWarnings {
+  margin-top: 10px;
+}
+
+.journalWarnings ul {
+  margin: 6px 0 0;
+  padding-left: 20px;
+}
+
+.journalWarningLocation, .journalInvalidCell, .journalProvisional {
+  color: #854d0e;
+  font-weight: 600;
+}
+
+.journalBlock .journalProvisional {
+  color: #854d0e;
+}
+
+.journalMatchingSummary, .journalBlockReview {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.journalMatchingSummary > p, .journalBlockReview > p {
+  margin: 0;
+}
+
+.journalReady {
+  color: #176444;
+  font-weight: 600;
+}
+
+.journalCourseSelection, .journalStudentControls > label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.journalCourseSelection > span, .journalStudentControls > label > span {
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.journalCourseSelection select, .journalStudentControls select {
+  width: 100%;
+  min-width: 0;
+}
+
+.journalBlockReview {
+  margin-bottom: 12px;
+}
+
+.journalStudentReview {
+  display: grid;
+  grid-template-columns: minmax(100px, 1fr) minmax(180px, 2fr);
+  gap: 10px;
+  align-items: start;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px;
+  min-width: 0;
+}
+
+.journalReviewAttention {
+  border-color: #e5c27b;
+  background: #fffaf0;
+}
+
+.journalExcludedRow {
+  background: #f4f5f6;
+}
+
+.journalStudentSource, .journalStudentControls, .journalStudentSearch, .journalExcludedReason {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.journalStudentControls > p {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.journalMatchActions, .journalWarningReview {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.journalMatchActions input {
+  min-width: 0;
+  flex: 1 1 140px;
+}
+
+.journalMatchActions button, .journalWarningReview button, .journalExcludedReason button {
+  font-size: 0.85rem;
+}
+
+.journalSearchResults, .journalMatchWarnings {
+  margin: 0;
+  padding-left: 18px;
+  overflow-wrap: anywhere;
+}
+
+.journalSearchResults {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.journalSearchResults button {
+  width: 100%;
+  white-space: normal;
+  text-align: left;
+  justify-content: flex-start;
+}
+
+.journalMatchWarnings {
+  color: #854d0e;
+  font-size: 0.85rem;
+  grid-column: 1 / -1;
+}
+
+.journalWarningReview {
+  margin: 4px 0 8px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+@media (max-width: 600px) {
+  .journalStudentReview {
+    grid-template-columns: minmax(0, 1fr);
   }
+}
+
+.journalFinalReview .journalTableWrap {
+  overflow-x: auto;
+}
+.journalFinalReview td {
+  vertical-align: top;
+}
+.journalFinalReview td:first-child {
+  min-width: 180px;
+}
+.journalFinalReview input[type="number"] {
+  width: 90px;
+}
+.journalFinalChoices {
+  min-width: 220px;
+  display: grid;
+  gap: 8px;
+}
+.journalFinalChoices label, .journalPrior label {
+  display: flex;
+  gap: 7px;
+  align-items: flex-start;
+}
+.journalFinalChoices input[type="checkbox"], .journalPrior input[type="checkbox"] {
+  flex-shrink: 0;
+  width: auto;
+}
+.journalFinalIssues {
+  color: var(--muted);
+  padding-left: 18px;
+}
+.journalPrior {
+  padding: 12px;
+  margin: 12px 0;
+  border: 1px solid var(--border, #d6dbe0);
+  border-radius: 8px;
+}
+.journalPrior button + button {
+  margin-left: 8px;
+}
+
+.journalPhotoPicker {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.journalPhotoThumbnails {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 8px;
+}
+.journalPhotoThumbnail {
+  display: grid;
+  gap: 6px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px;
+  min-width: 0;
+}
+.journalPhotoThumbnail img {
+  width: 100%;
+  height: 118px;
+  object-fit: contain;
+  border-radius: 4px;
+  background: #f5f5f5;
+}
+.journalPhotoThumbnail strong, .journalPhotoOriginal strong {
+  overflow-wrap: anywhere;
+}
+.journalPhotoOrder, .journalPhotoTabs, .journalPhotoBlockHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.journalPhotoReview {
+  display: grid;
+  gap: 12px;
+}
+.journalPhotoTabs button {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.journalPhotoTabs button[aria-pressed="true"] {
+  outline: 2px solid var(--muted);
+  outline-offset: -2px;
+}
+.journalPhotoSplit {
+  display: grid;
+  grid-template-columns: minmax(190px, 35%) minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+.journalPhotoOriginal, .journalPhotoExtraction {
+  min-width: 0;
+  display: grid;
+  gap: 8px;
+}
+.journalPhotoOriginal {
+  position: sticky;
+  top: 0;
+}
+.journalPhotoImageWrap {
+  overflow: auto;
+  max-height: 65vh;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #f5f5f5;
+}
+.journalPhotoImageWrap img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.journalPhotoZoomed img {
+  width: 190%;
+  max-width: none;
+}
+.journalPhotoBlock {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px;
+  display: grid;
+  min-width: 0;
+  gap: 8px;
+}
+.journalPhotoBlockHeader h5 {
+  margin: 0;
+}
+.journalPhotoBlockHeader input {
+  max-width: 240px;
+}
+.journalPhotoTable {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.journalPhotoTable th, .journalPhotoTable td {
+  min-width: 135px;
+  vertical-align: top;
+}
+.journalPhotoTable th:first-child {
+  min-width: 185px;
+}
+.journalPhotoTable input:not([type="checkbox"]), .journalPhotoTable select {
+  display: block;
+  width: 100%;
+  margin: 4px 0;
+}
+.journalPhotoTable small {
+  display: block;
+}
+.journalPhotoUnknown {
+  background: #fff3da;
+}
+.journalPhotoExcluded {
+  opacity: 0.65;
+}
+.journalPhotoExclusion, .journalPhotoConfirm {
+  display: grid;
+  gap: 4px;
+}
+.journalPhotoExclusion label, .journalPhotoConfirm {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-weight: normal;
+}
+.journalPhotoExclusion input[type="checkbox"], .journalPhotoConfirm input[type="checkbox"] {
+  flex-shrink: 0;
+  width: auto;
+}
+@media (max-width: 800px) {
+  .journalPhotoSplit {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .journalPhotoOriginal {
+    position: static;
+  }
+  .journalPhotoImageWrap {
+    max-height: 45vh;
+  }
+}
+.journalImportModalPhoto {
+  width: min(94vw, 1280px);
+  max-width: 1280px;
+}
+
+.teacherHoursScreen { display: grid; gap: 16px; }
+.teacherHoursSummary { display: flex; flex-wrap: wrap; gap: 12px; }
+.teacherHoursSummary > div { flex: 1 1 140px; padding: 14px; border: 1px solid var(--border, #dce1e8); border-radius: 10px; display: grid; gap: 5px; }
+.teacherHoursSummary span { font-size: .85rem; }
+.teacherHoursSummary strong { font-size: 1.15rem; }
+.teacherHoursDetail { display: grid; gap: 16px; border: 1px solid var(--border, #dce1e8); border-radius: 12px; padding: 18px; }
+.teacherHoursHeading, .teacherHoursActions { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.teacherHoursHeading h2 { margin: 0 0 4px; }
+.teacherHoursHeading small, .teacherHoursNotice { display: block; }
+.teacherHoursNotice { color: var(--warning-text, #9a5c08); }
+.teacherHoursDetail fieldset { display: grid; min-width: 0; gap: 10px; padding: 12px; border: 1px solid var(--border, #dce1e8); border-radius: 8px; }
+.teacherHoursDetail legend { font-weight: 600; }
+.teacherHoursRate label, .teacherHoursDecision label { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.teacherHoursRate input[type="text"] { width: 110px; }
+.teacherHoursRate button { justify-self: start; }
+.teacherHoursSource { display: flex; align-items: flex-start; gap: 8px; padding: 6px 0; }
+.teacherHoursSource small, .teacherHoursIssue small { display: block; overflow-wrap: anywhere; }
+.teacherHoursIssue { display: grid; gap: 6px; padding: 10px 0; border-top: 1px solid var(--border, #dce1e8); }
+.teacherHoursDecision { display: flex; gap: 12px; flex-wrap: wrap; }
+.teacherHoursLessons summary { cursor: pointer; font-weight: 600; margin-bottom: 8px; }
+.teacherHoursActions { justify-content: flex-end; }
+.teacherHoursSelected { background: var(--surface-hover, #f3f6fa); }
+
+.journalHistoryDialog { width: min(1120px, calc(100vw - 24px)); max-height: 92dvh; color: var(--text); gap: 12px; }
+.journalHistoryDialog:not([open]) { display: none; }
+.journalHistoryDialog::backdrop { background: #15202e55; }
+.journalHistoryHeading { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.journalHistoryHeading h3 { margin: 0; }
+.journalHistoryDialog h4 { margin: 0; }
+.journalHistoryFilters { display: flex; align-items: end; flex-wrap: wrap; gap: 10px; }
+.journalHistoryFilters label { display: grid; gap: 4px; min-width: 100px; flex: 1 1 125px; color: var(--muted-strong); font-size: .85rem; }
+.journalHistoryFilters label:first-child { display: flex; align-items: center; flex: 0 1 auto; padding-block: 9px; }
+.journalHistoryFilters input:not([type="checkbox"]), .journalHistoryFilters select { min-width: 0; width: 100%; }
+.journalHistoryDialog .journalHistoryTable small, .journalHistoryDetail small { display: block; overflow-wrap: anywhere; }
+.journalHistoryTableWrap, .journalHistorySection { min-width: 0; }
+.journalHistoryTable td { vertical-align: top; }
+.journalHistoryStatus { display: grid; gap: 4px; }
+.journalHistoryBadge { font-weight: 600; }
+.journalHistoryDetail, .journalHistorySection { display: grid; gap: 12px; }
+.journalHistorySection { border-top: 1px solid var(--border); padding-top: 12px; }
+.journalHistoryDialog > .linkButton { align-self: flex-start; }
+@media (max-width: 760px) {
+  .journalHistoryDialog { padding: 14px; }
+  .journalHistoryTable, .journalHistoryTable tbody { display: grid; width: 100%; gap: 10px; }
+  .journalHistoryTable thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .journalHistoryTable tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; border: 1px solid var(--border); border-radius: 8px; padding: 8px; }
+  .journalHistoryTable td { display: grid; gap: 3px; border: 0; padding: 4px; min-width: 0; overflow-wrap: anywhere; }
+  .journalHistoryTable td::before { content: attr(data-label); font-size: .75rem; color: var(--muted-strong); }
+  .journalHistoryTable td:first-child, .journalHistoryTable td:last-child { grid-column: 1 / -1; }
+  .journalHistoryTable td .linkButton { min-width: 0; padding-inline: 0; }
+}
+
+/* The photo editor and its containing import dialog both have action bars.
+   Keeping these in normal flow prevents the outer Cancel bar covering Save,
+   Reload and Continue when the dialog is scrolled on smaller screens. */
+.journalPhotoReview, .journalPhotoSplit { min-width: 0; }
+.journalPhotoReview .modalActions,
+.journalImportModalPhoto > .modalActions {
+  position: static;
+  background: transparent;
+  z-index: auto;
 }

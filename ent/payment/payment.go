@@ -19,6 +19,8 @@ const (
 	FieldStudentID = "student_id"
 	// FieldInvoiceID holds the string denoting the invoice_id field in the database.
 	FieldInvoiceID = "invoice_id"
+	// FieldReceiptID holds the string denoting the receipt_id field in the database.
+	FieldReceiptID = "receipt_id"
 	// FieldPaidAt holds the string denoting the paid_at field in the database.
 	FieldPaidAt = "paid_at"
 	// FieldLegacyAmount holds the string denoting the legacy_amount field in the database.
@@ -39,6 +41,8 @@ const (
 	EdgeStudent = "student"
 	// EdgeInvoice holds the string denoting the invoice edge name in mutations.
 	EdgeInvoice = "invoice"
+	// EdgeReceipt holds the string denoting the receipt edge name in mutations.
+	EdgeReceipt = "receipt"
 	// Table holds the table name of the payment in the database.
 	Table = "payments"
 	// StudentTable is the table that holds the student relation/edge.
@@ -55,6 +59,13 @@ const (
 	InvoiceInverseTable = "invoices"
 	// InvoiceColumn is the table column denoting the invoice relation/edge.
 	InvoiceColumn = "invoice_id"
+	// ReceiptTable is the table that holds the receipt relation/edge.
+	ReceiptTable = "payments"
+	// ReceiptInverseTable is the table name for the PaymentReceipt entity.
+	// It exists in this package in order to avoid circular dependency with the "paymentreceipt" package.
+	ReceiptInverseTable = "payment_receipts"
+	// ReceiptColumn is the table column denoting the receipt relation/edge.
+	ReceiptColumn = "receipt_id"
 )
 
 // Columns holds all SQL columns for payment fields.
@@ -62,6 +73,7 @@ var Columns = []string{
 	FieldID,
 	FieldStudentID,
 	FieldInvoiceID,
+	FieldReceiptID,
 	FieldPaidAt,
 	FieldLegacyAmount,
 	FieldAmountCents,
@@ -164,6 +176,11 @@ func ByInvoiceID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldInvoiceID, opts...).ToFunc()
 }
 
+// ByReceiptID orders the results by the receipt_id field.
+func ByReceiptID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldReceiptID, opts...).ToFunc()
+}
+
 // ByPaidAt orders the results by the paid_at field.
 func ByPaidAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldPaidAt, opts...).ToFunc()
@@ -217,6 +234,13 @@ func ByInvoiceField(field string, opts ...sql.OrderTermOption) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newInvoiceStep(), sql.OrderByField(field, opts...))
 	}
 }
+
+// ByReceiptField orders the results by receipt field.
+func ByReceiptField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newReceiptStep(), sql.OrderByField(field, opts...))
+	}
+}
 func newStudentStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -229,5 +253,12 @@ func newInvoiceStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(InvoiceInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.M2O, true, InvoiceTable, InvoiceColumn),
+	)
+}
+func newReceiptStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(ReceiptInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, true, ReceiptTable, ReceiptColumn),
 	)
 }

@@ -1,3 +1,4 @@
+import { formatOptionalMoney } from "../lib/appUi";
 import { useTableSort } from "../hooks/useTableSort";
 import { SortableHeader, TableSortTools } from "../components/SortableHeader";
 import { invoiceSortColumns } from "../lib/tableSortColumns";
@@ -35,7 +36,6 @@ type InvoicesScreenProps = {
 };
 
 export function InvoicesScreen({
-  currentMonthLabel,
   status,
   query,
   loading,
@@ -110,30 +110,24 @@ export function InvoicesScreen({
 
   return (
     <>
-      <div className="sectionBanner">
-        <div>
-          <div className="dashboardCardEyebrow">{t("msg.billing")}</div>
-          <strong>{currentMonthLabel}</strong>
-          <span className="mutedInline">{t("title.invoice")}</span>
-        </div>
-      </div>
-
       <FilterToolbar
         search={
           <input
             className="searchField searchFieldWide"
             placeholder={t("msg.searchPlaceholderInvoice")}
+            aria-label={t("msg.searchPlaceholderInvoice")}
             value={query}
             onChange={(e) => onQueryChange(e.target.value)}
           />
         }
         filters={
-          <select value={status} onChange={(e) => onStatusChange(e.target.value)}>
+          <select aria-label={t("field.status")} value={status} onChange={(e) => onStatusChange(e.target.value)}>
             <option value="draft">{t("filter.selectStatusDraft")}</option>
             <option value="issued_pending_pdf">{t("filter.selectStatusIssuedPendingPdf")}</option>
             <option value="issued">{t("filter.selectStatusIssued")}</option>
             <option value="paid_pending_pdf">{t("filter.selectStatusPaidPendingPdf")}</option>
             <option value="paid">{t("filter.selectStatusPaid")}</option>
+            <option value="canceled">{t("status.canceled")}</option>
             <option value="all">{t("filter.selectStatusAll")}</option>
           </select>
         }
@@ -142,17 +136,16 @@ export function InvoicesScreen({
         clearLabel={t("button.clearFilters")}
         secondaryActions={
           <>
-            <button className="workspaceActionButton" onClick={onEnsureAllPdfs}>
+            <button className="controlAccent" onClick={onEnsureAllPdfs}>
               {t("button.ensureAllPdfs")}
             </button>
-            <button className="workspaceActionButton" onClick={onRefresh}>
+            <button className="controlAccent" onClick={onRefresh}>
               {t("button.sync")}
             </button>
           </>
         }
+        footer={<TableSortTools sorting={sorting} t={t} />}
       />
-
-      <TableSortTools sorting={sorting} t={t} />
       {loading ? (
         <div>{t("label.loading")}</div>
       ) : items.length === 0 ? (
@@ -180,6 +173,8 @@ export function InvoicesScreen({
               <SortableHeader sorting={sorting} column="student" t={t} />
               <SortableHeader sorting={sorting} column="period" t={t} />
               <SortableHeader sorting={sorting} column="total" t={t} align="right" />
+              <th>{t("label.paid")}</th>
+              <th>{t("field.remaining")}</th>
               <SortableHeader sorting={sorting} column="status" t={t} />
               <SortableHeader sorting={sorting} column="number" t={t} />
               <th></th>
@@ -202,6 +197,16 @@ export function InvoicesScreen({
                     {months[item.month - 1]} {item.year}
                   </td>
                   <td style={{ textAlign: "right" }}>{formatEUR(item.total)}</td>
+                  <td>
+                    {item.status === "draft" || item.status === "canceled"
+                      ? "—"
+                      : formatOptionalMoney(item.paid, formatEUR)}
+                  </td>
+                  <td>
+                    {item.status === "draft" || item.status === "canceled"
+                      ? "—"
+                      : formatOptionalMoney(item.remaining, formatEUR)}
+                  </td>
                   <td>
                     <span className={`statusPill statusPill--${item.status}`}>
                       {invoiceStatusLabel(item.status)}

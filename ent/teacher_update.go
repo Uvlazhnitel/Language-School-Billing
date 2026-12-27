@@ -56,6 +56,27 @@ func (_u *TeacherUpdate) SetNillableIsActive(v *bool) *TeacherUpdate {
 	return _u
 }
 
+// SetHourlyRateCents sets the "hourly_rate_cents" field.
+func (_u *TeacherUpdate) SetHourlyRateCents(v int64) *TeacherUpdate {
+	_u.mutation.ResetHourlyRateCents()
+	_u.mutation.SetHourlyRateCents(v)
+	return _u
+}
+
+// SetNillableHourlyRateCents sets the "hourly_rate_cents" field if the given value is not nil.
+func (_u *TeacherUpdate) SetNillableHourlyRateCents(v *int64) *TeacherUpdate {
+	if v != nil {
+		_u.SetHourlyRateCents(*v)
+	}
+	return _u
+}
+
+// AddHourlyRateCents adds value to the "hourly_rate_cents" field.
+func (_u *TeacherUpdate) AddHourlyRateCents(v int64) *TeacherUpdate {
+	_u.mutation.AddHourlyRateCents(v)
+	return _u
+}
+
 // AddCourseIDs adds the "courses" edge to the Course entity by IDs.
 func (_u *TeacherUpdate) AddCourseIDs(ids ...int) *TeacherUpdate {
 	_u.mutation.AddCourseIDs(ids...)
@@ -138,6 +159,12 @@ func (_u *TeacherUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.IsActive(); ok {
 		_spec.SetField(teacher.FieldIsActive, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.HourlyRateCents(); ok {
+		_spec.SetField(teacher.FieldHourlyRateCents, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedHourlyRateCents(); ok {
+		_spec.AddField(teacher.FieldHourlyRateCents, field.TypeInt64, value)
 	}
 	if _u.mutation.CoursesCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -229,6 +256,27 @@ func (_u *TeacherUpdateOne) SetNillableIsActive(v *bool) *TeacherUpdateOne {
 	if v != nil {
 		_u.SetIsActive(*v)
 	}
+	return _u
+}
+
+// SetHourlyRateCents sets the "hourly_rate_cents" field.
+func (_u *TeacherUpdateOne) SetHourlyRateCents(v int64) *TeacherUpdateOne {
+	_u.mutation.ResetHourlyRateCents()
+	_u.mutation.SetHourlyRateCents(v)
+	return _u
+}
+
+// SetNillableHourlyRateCents sets the "hourly_rate_cents" field if the given value is not nil.
+func (_u *TeacherUpdateOne) SetNillableHourlyRateCents(v *int64) *TeacherUpdateOne {
+	if v != nil {
+		_u.SetHourlyRateCents(*v)
+	}
+	return _u
+}
+
+// AddHourlyRateCents adds value to the "hourly_rate_cents" field.
+func (_u *TeacherUpdateOne) AddHourlyRateCents(v int64) *TeacherUpdateOne {
+	_u.mutation.AddHourlyRateCents(v)
 	return _u
 }
 
@@ -344,6 +392,12 @@ func (_u *TeacherUpdateOne) sqlSave(ctx context.Context) (_node *Teacher, err er
 	}
 	if value, ok := _u.mutation.IsActive(); ok {
 		_spec.SetField(teacher.FieldIsActive, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.HourlyRateCents(); ok {
+		_spec.SetField(teacher.FieldHourlyRateCents, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedHourlyRateCents(); ok {
+		_spec.AddField(teacher.FieldHourlyRateCents, field.TypeInt64, value)
 	}
 	if _u.mutation.CoursesCleared() {
 		edge := &sqlgraph.EdgeSpec{

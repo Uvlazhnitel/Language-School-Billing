@@ -1,6 +1,8 @@
+import { AsyncButtonLabel } from "./AsyncButtonLabel";
 import type { FormEvent } from "react";
 
 import type { TranslateFn } from "../lib/i18n";
+import { SchoolLogo } from "./SchoolLogo";
 
 type LoginScreenProps = {
   username: string;
@@ -34,7 +36,7 @@ export function LoginScreen(props: LoginScreenProps) {
   return (
     <div className="authShell">
       <section className="authCard">
-        <div className="workspaceEyebrow">{t("auth.eyebrow")}</div>
+        <SchoolLogo className="authBrand" />
         <h1>{t("auth.title")}</h1>
         <p className="authCopy">{t("auth.subtitle")}</p>
 
@@ -77,8 +79,9 @@ export function LoginScreen(props: LoginScreenProps) {
             type="submit"
             className="workspaceActionButton workspaceActionButtonPrimary authSubmit"
             disabled={pending}
+            aria-busy={pending}
           >
-            {pending ? `${t("auth.login")}...` : t("auth.login")}
+            <AsyncButtonLabel busy={pending} label={t("auth.login")} busyLabel={`${t("auth.login")}...`} />
           </button>
         </form>
       </section>

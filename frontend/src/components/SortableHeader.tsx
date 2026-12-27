@@ -1,3 +1,4 @@
+import { ControlIcon } from "./ControlIcon";
 import type { TableSortController } from "../hooks/useTableSort";
 import type { TranslateFn } from "../lib/i18n";
 
@@ -36,7 +37,9 @@ export function SortableHeader<T>({
           className={active ? "tableSortArrow tableSortArrow--active" : "tableSortArrow"}
           aria-hidden="true"
         >
-          {active ? (direction === "asc" ? "↑" : "↓") : "↕"}
+          <ControlIcon
+            name={active ? (direction === "asc" ? "sortAscending" : "sortDescending") : "sort"}
+          />
         </span>
       </button>
     </th>

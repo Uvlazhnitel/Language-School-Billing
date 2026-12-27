@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"langschool/ent/invoice"
 	"langschool/ent/payment"
+	"langschool/ent/paymentreceipt"
 	"langschool/ent/student"
 	"time"
 
@@ -38,6 +39,20 @@ func (_c *PaymentCreate) SetInvoiceID(v int) *PaymentCreate {
 func (_c *PaymentCreate) SetNillableInvoiceID(v *int) *PaymentCreate {
 	if v != nil {
 		_c.SetInvoiceID(*v)
+	}
+	return _c
+}
+
+// SetReceiptID sets the "receipt_id" field.
+func (_c *PaymentCreate) SetReceiptID(v int) *PaymentCreate {
+	_c.mutation.SetReceiptID(v)
+	return _c
+}
+
+// SetNillableReceiptID sets the "receipt_id" field if the given value is not nil.
+func (_c *PaymentCreate) SetNillableReceiptID(v *int) *PaymentCreate {
+	if v != nil {
+		_c.SetReceiptID(*v)
 	}
 	return _c
 }
@@ -154,6 +169,11 @@ func (_c *PaymentCreate) SetStudent(v *Student) *PaymentCreate {
 // SetInvoice sets the "invoice" edge to the Invoice entity.
 func (_c *PaymentCreate) SetInvoice(v *Invoice) *PaymentCreate {
 	return _c.SetInvoiceID(v.ID)
+}
+
+// SetReceipt sets the "receipt" edge to the PaymentReceipt entity.
+func (_c *PaymentCreate) SetReceipt(v *PaymentReceipt) *PaymentCreate {
+	return _c.SetReceiptID(v.ID)
 }
 
 // Mutation returns the PaymentMutation object of the builder.
@@ -353,6 +373,23 @@ func (_c *PaymentCreate) createSpec() (*Payment, *sqlgraph.CreateSpec) {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
 		_node.InvoiceID = &nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.ReceiptIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   payment.ReceiptTable,
+			Columns: []string{payment.ReceiptColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(paymentreceipt.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.ReceiptID = &nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec

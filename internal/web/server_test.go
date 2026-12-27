@@ -2873,6 +2873,14 @@ func TestInvoiceCreditReopenRestoresBalanceAndAudit(t *testing.T) {
 	if credit.InvoiceID != nil {
 		t.Fatalf("credit invoice ID = %v, want nil", credit.InvoiceID)
 	}
+	if credit.ReceiptID == nil {
+		t.Fatal("advance should have a receipt ID")
+	}
+	receiptPath := "/api/payments/student/" + strconv.Itoa(st.ID) + "?view=receipts"
+	receipts := getJSON[[]backend.PaymentReceiptDTO](t, env.Client, env.Server.URL, receiptPath)
+	if len(receipts) != 1 || receipts[0].UnallocatedAmount != 25 || len(receipts[0].Allocations) != 0 {
+		t.Fatalf("advance before issue = %+v", receipts)
+	}
 
 	items := getJSON[[]backend.InvoiceListItem](t, env.Client, env.Server.URL, "/api/invoices?year=2026&month=8&status=all")
 	if len(items) != 1 {
@@ -2884,6 +2892,12 @@ func TestInvoiceCreditReopenRestoresBalanceAndAudit(t *testing.T) {
 	items = getJSON[[]backend.InvoiceListItem](t, env.Client, env.Server.URL, "/api/invoices?year=2026&month=8&status=all")
 	if len(items) != 1 || !items[0].CanReopenDraft || items[0].ReopenCreditAmount != 25 || items[0].ReopenBlockedAmount != 0 {
 		t.Fatalf("issued invoice reopen capability = %+v", items)
+	}
+	allocated := getJSON[[]backend.PaymentReceiptDTO](t, env.Client, env.Server.URL, receiptPath)
+	if len(allocated) != 1 || allocated[0].ID != receipts[0].ID || allocated[0].Amount != 25 ||
+		allocated[0].UnallocatedAmount != 0 || len(allocated[0].Allocations) != 1 ||
+		allocated[0].Allocations[0].InvoiceID != items[0].ID || allocated[0].Allocations[0].Amount != 25 {
+		t.Fatalf("advance after issue = %+v", allocated)
 	}
 
 	result := postJSON[invsvc.ReopenDraftResult](t, env.Client, env.Server.URL, "/api/invoices/"+strconv.Itoa(items[0].ID)+"/reopen-draft", map[string]any{
@@ -2899,6 +2913,11 @@ func TestInvoiceCreditReopenRestoresBalanceAndAudit(t *testing.T) {
 	payments := getJSON[[]backend.PaymentDTO](t, env.Client, env.Server.URL, "/api/payments/student/"+strconv.Itoa(st.ID))
 	if len(payments) != 1 || payments[0].InvoiceID != nil || payments[0].Amount != 25 || payments[0].Note != "advance" {
 		t.Fatalf("restored payments = %+v", payments)
+	}
+	restored := getJSON[[]backend.PaymentReceiptDTO](t, env.Client, env.Server.URL, receiptPath)
+	if len(restored) != 1 || restored[0].ID != receipts[0].ID || restored[0].Amount != 25 ||
+		restored[0].UnallocatedAmount != 25 || len(restored[0].Allocations) != 0 || restored[0].Note != "advance" {
+		t.Fatalf("advance after reopening = %+v", restored)
 	}
 	balance := getJSON[backend.BalanceDTO](t, env.Client, env.Server.URL, "/api/payments/student/"+strconv.Itoa(st.ID)+"/balance")
 	if balance.TotalPaid != 25 || balance.TotalInvoiced != 0 || balance.Balance != 25 || balance.Debt != 0 {

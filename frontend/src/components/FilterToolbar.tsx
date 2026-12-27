@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { ControlIcon } from "./ControlIcon";
 
 type FilterToolbarProps = {
   primaryAction?: ReactNode;
@@ -14,6 +15,7 @@ type FilterToolbarProps = {
   onClearFilters?: () => void;
   clearLabel?: string;
   secondaryActions?: ReactNode;
+  footer?: ReactNode;
 };
 
 export function FilterToolbar({
@@ -30,6 +32,7 @@ export function FilterToolbar({
   onClearFilters,
   clearLabel,
   secondaryActions,
+  footer,
 }: FilterToolbarProps) {
   const effectiveAdvancedFilters = advancedFilters ?? filters;
   const shouldShowAdvancedFilters =
@@ -39,7 +42,12 @@ export function FilterToolbar({
     <div className="controls controls--wrap filterToolbar">
       <div className="filterToolbarTopRow">
         {primaryAction}
-        {search}
+        {search && (
+          <div className="filterToolbarSearch">
+            <ControlIcon name="search" />
+            {search}
+          </div>
+        )}
         {quickFilters}
         {advancedFilters === undefined && filters}
         <div className="filterToolbarTrailing">
@@ -49,13 +57,14 @@ export function FilterToolbar({
               className={`filterToggleButton ${
                 advancedFiltersOpen || hasActiveAdvancedFilters ? "active" : ""
               }`}
+              aria-expanded={advancedFiltersOpen}
               onClick={onToggleAdvancedFilters}
             >
               {advancedFiltersLabel}
             </button>
           )}
           {hasActiveFilters && onClearFilters && clearLabel && (
-            <button type="button" onClick={onClearFilters}>
+            <button type="button" className="controlText" onClick={onClearFilters}>
               {clearLabel}
             </button>
           )}
@@ -65,6 +74,7 @@ export function FilterToolbar({
       {advancedFilters !== undefined && shouldShowAdvancedFilters && (
         <div className="filterToolbarAdvancedRow">{advancedFilters}</div>
       )}
+      {footer && <div className="filterToolbarFooter">{footer}</div>}
     </div>
   );
 }

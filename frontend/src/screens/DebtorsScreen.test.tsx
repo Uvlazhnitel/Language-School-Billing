@@ -28,17 +28,15 @@ const debtors: DebtorDTO[] = [
 const props = {
   loading: false,
   debtors,
-  recentPayments: [],
+  periodInvoices: [],
+  onInvoice: vi.fn(),
   activityFilter: "all" as const,
   onActivityFilterChange: vi.fn(),
   formatEUR: (value: number) => `€${value.toFixed(2)}`,
   onRefresh: vi.fn(),
   onOpenStudent: vi.fn(),
-  onOpenPaymentForStudent: vi.fn(),
   onOpenPaymentForDebtor: vi.fn(),
   onOpenDebtDetails: vi.fn(),
-  onCopyDebtForStudentRu: vi.fn(),
-  onCopyDebtForStudentLv: vi.fn(),
   onCopyDebtForDebtorRu: vi.fn(),
   onCopyDebtForDebtorLv: vi.fn(),
   t: createTranslator("en-US"),
@@ -46,7 +44,7 @@ const props = {
 
 describe("debtors screen", () => {
   it.each(["all", "active", "inactive"] as const)(
-    "uses one %s filter for table, queue, and total",
+    "uses one %s filter for table and total",
     (activityFilter) => {
       const html = renderToStaticMarkup(
         <DebtorsScreen {...props} activityFilter={activityFilter} />
@@ -58,14 +56,14 @@ describe("debtors screen", () => {
         activityFilter === "all" ? "€170.00" : activityFilter === "active" ? "€100.00" : "€70.00"
       );
       expect(html).toContain(`value="${activityFilter}" selected=""`);
-      expect(html).toContain('class="actionQueueList"');
+      expect(html).not.toContain('class="actionQueueList"');
       expect(html).toContain(activityFilter === "inactive" ? ">Inactive</span>" : ">Active</span>");
     }
   );
   it("keeps payment, card, breakdown and reminder actions for inactive debtors", () => {
     const html = renderToStaticMarkup(<DebtorsScreen {...props} activityFilter="inactive" />);
     expect(html).toContain(props.t("button.takePayment"));
-    expect(html).toContain(props.t("button.card"));
+    expect(html).toContain("Inactive Student");
     expect(html).toContain(props.t("modal.debtBreakdown"));
     expect(html).toContain(props.t("button.copyRu"));
     expect(html).toContain(props.t("button.copyLv"));
@@ -81,7 +79,7 @@ describe("debtors screen", () => {
     expect(filtered).toContain(props.t("button.clearFilters"));
     expect(filtered).not.toContain("Active Student");
   });
-  it("does not show stale action queue while loading", () => {
+  it("shows loading before the debtor list is ready", () => {
     const html = renderToStaticMarkup(<DebtorsScreen {...props} loading />);
     expect(html).toContain(props.t("label.loading"));
     expect(html).not.toContain("Active Student");
@@ -100,22 +98,20 @@ describe("debtors screen", () => {
       expect(html).not.toContain(key);
     }
   });
-  it("sorts the filtered table without changing the priority queue or total", () => {
+  it("sorts the filtered table without changing the total", () => {
     const preferences = new TableSortPreferences("review", () => undefined);
     preferences.write("debtors", { key: "debt", direction: "asc" });
     const html = renderToStaticMarkup(
-      <SortContext.Provider value={{locale: "en-US", preferences}}>
+      <SortContext.Provider value={{ locale: "en-US", preferences }}>
         <DebtorsScreen {...props} />
       </SortContext.Provider>
     );
-    const queue = html.slice(html.indexOf('class="actionQueueList"'), html.indexOf("<table"));
     const table = html.slice(html.indexOf("<tbody"), html.indexOf("</tbody>"));
-    expect(queue.indexOf("Active Student")).toBeLessThan(queue.indexOf("Inactive Student"));
     expect(table.indexOf("Inactive Student")).toBeLessThan(table.indexOf("Active Student"));
     expect(html.slice(html.indexOf("<tfoot"))).toContain("€170.00");
     expect(html).toContain('aria-sort="ascending"');
   });
-  it("opens the selected inactive student's card directly from the queue", () => {
+  it("opens the selected inactive student's card directly from the table", () => {
     const onOpenStudent = vi.fn();
     let tree: ReactNode;
     function CaptureScreen() {
@@ -126,7 +122,7 @@ describe("debtors screen", () => {
     function clickCard(node: ReactNode): boolean {
       for (const child of Children.toArray(node)) {
         if (!isValidElement<{ children?: ReactNode; onClick?: () => void }>(child)) continue;
-        if (child.type === "button" && child.props.children === props.t("button.card")) {
+        if (child.type === "button" && child.props.children === "Inactive Student") {
           child.props.onClick?.();
           return true;
         }

@@ -98,9 +98,14 @@ export function AuditScreen({
               <option value="invoice">invoice</option>
               <option value="payment">payment</option>
               <option value="invoice_batch">{t("audit.batchEntity")}</option>
+              <option value="journal_import">{t("journal.final.auditEntity")}</option>
+              <option value="teacher_hours">{t("teacherHours.title")}</option>
             </select>
             <select value={actionFilter} onChange={(e) => onActionFilterChange(e.target.value)}>
               <option value="">{t("audit.allActions")}</option>
+              <option value="journal_import.apply">{t("journal.final.auditAction")}</option>
+              <option value="journal_import.recognize">{t("journal.photo.auditRecognize")}</option>
+              {(["confirm", "reopen", "rate"] as const).map((action) => <option key={action} value={`teacher_hours.${action}`}>{t(`teacherHours.audit.${action}`)}</option>)}
               <option value="invoice.generate_drafts">invoice.generate_drafts</option>
               <option value="invoice.rebuild_student_draft">invoice.rebuild_student_draft</option>
               <option value="invoice.delete_draft">invoice.delete_draft</option>
@@ -162,10 +167,10 @@ export function AuditScreen({
                     <td>{new Date(item.createdAt).toLocaleString()}</td>
                     <td>{item.actorLabel || "system"}</td>
                     <td>
-                      {item.entityType}
+                      {item.entityType === "journal_import" ? t("journal.final.auditEntity") : item.entityType === "teacher_hours" ? t("teacherHours.title") : item.entityType}
                       {typeof item.entityId === "number" ? ` #${item.entityId}` : ""}
                     </td>
-                    <td>{actionLabel(item.action)}</td>
+                    <td>{item.action === "journal_import.apply" ? t("journal.final.auditAction") : item.action === "journal_import.recognize" ? t("journal.photo.auditRecognize") : item.action.startsWith("teacher_hours.") ? t(`teacherHours.audit.${item.action.split(".")[1]}`) : actionLabel(item.action)}</td>
                     <td>{item.summary}</td>
                     <td>
                       <button onClick={() => onToggleExpanded(item.id)}>

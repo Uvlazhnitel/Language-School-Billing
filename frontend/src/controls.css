@@ -1,0 +1,275 @@
+/* Common control geometry and feedback. Screen styles own placement. */
+:root {
+  --control-height: 40px;
+  --control-compact-height: 34px;
+  --control-radius: 8px;
+  --control-hover: #f0f2f4;
+  --control-active: #e6e9ec;
+  --control-disabled: #edf0f2;
+  --control-disabled-text: #66707c;
+  --control-danger: #a92723;
+  --control-danger-border: #e2a8a4;
+  --control-danger-soft: #fff5f4;
+  --control-danger-hover: #fce7e5;
+  --control-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='m3.5 6 4.5 4.5L12.5 6' stroke='%23606975' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+:where(button, a.workspaceActionButton, summary.controlIconButton) {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: var(--control-height);
+  max-width: 100%;
+  padding: 7px 13px;
+  border: 1px solid var(--action-border, var(--button-border));
+  border-radius: var(--control-radius);
+  background-color: var(--action-background, var(--surface));
+  color: var(--action-text, var(--text));
+  box-shadow: none;
+  font: 600 14px / 1.25 var(--control-font, system-ui, sans-serif);
+  text-align: center;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease;
+}
+
+:where(button, a.workspaceActionButton, summary.controlIconButton):where(
+  :hover:not(:disabled):not([aria-disabled="true"])
+) {
+  background-color: var(--action-hover, var(--control-hover));
+  border-color: var(--action-hover-border, var(--action-border, var(--border-strong)));
+}
+
+:where(button, a.workspaceActionButton, summary.controlIconButton):where(
+  :active:not(:disabled):not([aria-disabled="true"])
+) {
+  background-color: var(--action-active, var(--action-hover, var(--control-active)));
+}
+
+:where(.btnPrimary, .workspaceActionButtonPrimary) {
+  --action-text: white;
+  --action-background: var(--button-primary);
+  --action-border: var(--button-primary);
+  --action-hover: var(--button-primary-hover);
+  --action-hover-border: var(--button-primary-hover);
+}
+
+a.workspaceActionButton {
+  color: var(--action-text, var(--text));
+  text-decoration: none;
+}
+
+:where(.controlAccent) {
+  --action-text: var(--accent-strong);
+  --action-border: var(--accent);
+  --action-hover: var(--accent-pale);
+  --action-active: var(--accent-soft);
+}
+
+:where(.btnDanger) {
+  --action-text: var(--control-danger);
+  --action-border: var(--control-danger-border);
+  --action-background: var(--control-danger-soft);
+  --action-hover: var(--control-danger-hover);
+  --action-hover-border: var(--control-danger);
+}
+
+.controlDangerMenu {
+  --action-text: var(--control-danger);
+  --action-hover: var(--control-danger-hover);
+}
+
+:where(.controlDangerConfirm) {
+  --action-text: white;
+  --action-background: var(--control-danger);
+  --action-border: var(--control-danger);
+  --action-hover: #8e211e;
+  --action-hover-border: #8e211e;
+}
+
+:where(.controlText, .tableSortReset) {
+  --action-text: var(--muted-strong);
+  --action-background: transparent;
+  --action-border: transparent;
+  --action-hover-border: transparent;
+}
+
+:where(.controlIconButton) {
+  width: var(--control-height);
+  min-width: var(--control-height);
+  padding-inline: 0;
+}
+
+:where(tbody button, .controlCompact, .tableSortHeader, .tableSortReset, .invoiceActionsMenuItem) {
+  min-height: var(--control-compact-height);
+}
+
+:where(.controlCompact) {
+  padding-block: 5px;
+}
+
+:where(.controlIconButton.controlCompact) {
+  width: var(--control-compact-height);
+  min-width: var(--control-compact-height);
+}
+
+.controlIcon {
+  display: block;
+  flex: none;
+}
+
+.controlDisclosureIcon {
+  color: var(--muted);
+}
+
+button[aria-expanded="true"] > .controlDisclosureIcon,
+details[open] > summary > .controlDisclosureIcon {
+  color: var(--accent-strong);
+  transform: rotate(90deg);
+}
+
+:where(
+  .controlChoice[aria-pressed="true"],
+  .controlChoice[aria-selected="true"],
+  .quickFilterChip[aria-pressed="true"],
+  .filterToggleButton.active,
+  .attendanceStates button[aria-pressed="true"]
+) {
+  --action-text: var(--accent-strong);
+  --action-border: var(--accent);
+  --action-background: var(--accent-pale);
+  --action-hover: var(--accent-soft);
+}
+
+:where(
+  input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="file"]),
+  select,
+  textarea
+) {
+  max-width: 100%;
+  min-width: 0;
+  min-height: var(--control-height);
+  padding: 7px 11px;
+  border: 1px solid var(--button-border);
+  border-radius: var(--control-radius);
+  background-color: var(--surface);
+  color: var(--text);
+  font: inherit;
+  box-shadow: none;
+}
+
+:where(input, textarea)::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+textarea {
+  width: 100%;
+  resize: vertical;
+}
+
+select {
+  appearance: none;
+  padding-inline-end: 35px;
+  background-image: var(--control-chevron);
+  background-position: right 10px center;
+  background-repeat: no-repeat;
+  background-size: 16px 16px;
+  text-overflow: ellipsis;
+}
+
+:where(input[type="checkbox"], input[type="radio"]) {
+  width: 17px;
+  height: 17px;
+  min-height: 0;
+  padding: 0;
+  accent-color: var(--button-primary);
+  flex: none;
+}
+
+:where(button, summary, a[href], input, select, textarea):focus-visible {
+  outline: 2px solid var(--accent-strong);
+  outline-offset: 2px;
+}
+
+:where(button, input, select, textarea):disabled:not([aria-busy="true"]) {
+  background-color: var(--control-disabled);
+  border-color: var(--border);
+  color: var(--control-disabled-text);
+  cursor: not-allowed;
+}
+
+:where(button)[aria-busy="true"] {
+  cursor: progress;
+}
+
+button.tableSortReset:disabled {
+  background: transparent;
+  border-color: transparent;
+}
+
+.asyncButtonLabel {
+  display: inline-grid;
+}
+
+.asyncButtonLabel > span {
+  grid-area: 1 / 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+
+.asyncButtonLabel > [aria-hidden="true"] {
+  visibility: hidden;
+}
+
+.controlSpinner {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  border: 2px solid currentColor;
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+}
+
+.asyncButtonLabel[data-busy="true"] .controlSpinner {
+  animation: control-spin 700ms linear infinite;
+}
+
+@keyframes control-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 760px), (pointer: coarse) {
+  :root {
+    --control-height: 44px;
+    --control-compact-height: 44px;
+  }
+}
+
+@media (max-width: 760px) {
+  :where(input:not([type="checkbox"], [type="radio"]), select, textarea) {
+    font-size: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .asyncButtonLabel[data-busy="true"] .controlSpinner {
+    animation: none;
+  }
+}
+
+@media (forced-colors: active) {
+  select {
+    appearance: auto;
+    background-image: none;
+  }
+}

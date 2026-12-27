@@ -27,6 +27,6 @@ describe("i18n", () => {
     expect(createTranslator("en-US")("button.enrollExistingStudent")).toBe(
       "Enroll existing student"
     );
-    expect(createTranslator("ru-RU")("button.addToCourse")).toBe("Добавить в курс");
+    expect(createTranslator("ru-RU")("button.addToCourse")).toBe("Добавить на курс");
   });
 });

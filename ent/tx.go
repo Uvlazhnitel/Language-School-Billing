@@ -26,10 +26,14 @@ type Tx struct {
 	Invoice *InvoiceClient
 	// InvoiceLine is the client for interacting with the InvoiceLine builders.
 	InvoiceLine *InvoiceLineClient
+	// JournalImport is the client for interacting with the JournalImport builders.
+	JournalImport *JournalImportClient
 	// Payment is the client for interacting with the Payment builders.
 	Payment *PaymentClient
 	// PaymentOperation is the client for interacting with the PaymentOperation builders.
 	PaymentOperation *PaymentOperationClient
+	// PaymentReceipt is the client for interacting with the PaymentReceipt builders.
+	PaymentReceipt *PaymentReceiptClient
 	// ReleaseNoticeView is the client for interacting with the ReleaseNoticeView builders.
 	ReleaseNoticeView *ReleaseNoticeViewClient
 	// Settings is the client for interacting with the Settings builders.
@@ -38,6 +42,8 @@ type Tx struct {
 	Student *StudentClient
 	// Teacher is the client for interacting with the Teacher builders.
 	Teacher *TeacherClient
+	// TeacherMonthHours is the client for interacting with the TeacherMonthHours builders.
+	TeacherMonthHours *TeacherMonthHoursClient
 	// User is the client for interacting with the User builders.
 	User *UserClient
 	// WebSession is the client for interacting with the WebSession builders.
@@ -180,12 +186,15 @@ func (tx *Tx) init() {
 	tx.Enrollment = NewEnrollmentClient(tx.config)
 	tx.Invoice = NewInvoiceClient(tx.config)
 	tx.InvoiceLine = NewInvoiceLineClient(tx.config)
+	tx.JournalImport = NewJournalImportClient(tx.config)
 	tx.Payment = NewPaymentClient(tx.config)
 	tx.PaymentOperation = NewPaymentOperationClient(tx.config)
+	tx.PaymentReceipt = NewPaymentReceiptClient(tx.config)
 	tx.ReleaseNoticeView = NewReleaseNoticeViewClient(tx.config)
 	tx.Settings = NewSettingsClient(tx.config)
 	tx.Student = NewStudentClient(tx.config)
 	tx.Teacher = NewTeacherClient(tx.config)
+	tx.TeacherMonthHours = NewTeacherMonthHoursClient(tx.config)
 	tx.User = NewUserClient(tx.config)
 	tx.WebSession = NewWebSessionClient(tx.config)
 }

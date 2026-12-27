@@ -22,6 +22,7 @@ import (
 	"langschool/internal/apperrors"
 	"langschool/internal/auth"
 	"langschool/internal/email"
+	"langschool/internal/journalvision"
 	appruntime "langschool/internal/runtime"
 )
 
@@ -76,6 +77,7 @@ type CourseDTO struct {
 }
 
 type EnrollmentDTO struct {
+	IsActive                bool    `json:"isActive"`
 	ID                      int     `json:"id"`
 	Version                 int     `json:"version"`
 	StudentID               int     `json:"studentId"`
@@ -140,6 +142,7 @@ type TeacherDTO struct {
 type InvoiceListItem = invsvc.ListItem
 type InvoiceDTO = invsvc.InvoiceDTO
 type PaymentDTO = paysvc.PaymentDTO
+type PaymentReceiptDTO = paysvc.ReceiptDTO
 type BalanceDTO = paysvc.BalanceDTO
 type DebtorDTO = paysvc.DebtorDTO
 type InvoiceSummaryDTO = paysvc.InvoiceSummaryDTO
@@ -247,6 +250,7 @@ type InvoiceArchiveResult struct {
 }
 
 type Service struct {
+	vision      *journalvision.Store
 	rt          *appruntime.Runtime
 	emailSender email.Sender
 }
@@ -263,7 +267,16 @@ func New(rt *appruntime.Runtime) *Service {
 }
 
 func NewWithEmailSender(rt *appruntime.Runtime, sender email.Sender) *Service {
+	var provider journalvision.Provider
+	if rt.Config.JournalAIEnabled && rt.Config.OpenAIAPIKey != "" {
+		provider = journalvision.NewOpenAI(rt.Config.OpenAIAPIKey, rt.Config.JournalAIModel)
+	}
+	return NewWithJournalVision(rt, sender, provider)
+}
+
+func NewWithJournalVision(rt *appruntime.Runtime, sender email.Sender, provider journalvision.Provider) *Service {
 	return &Service{
+		vision:      journalvision.NewStore(provider),
 		rt:          rt,
 		emailSender: sender,
 	}
@@ -495,30 +508,34 @@ func capabilitiesForCurrentUser(currentUser *auth.UserInfo) map[string]bool {
 }
 
 const (
-	CapabilityBackups        = "backups"
-	CapabilityManageUsers    = "manageUsers"
-	CapabilityManageSettings = "manageSettings"
-	CapabilityViewAuditLog   = "viewAuditLog"
-	CapabilityDeletePayments = "deletePayments"
-	CapabilityDeleteStudents = "deleteStudents"
-	CapabilityDeleteCourses  = "deleteCourses"
+	CapabilityBackups              = "backups"
+	CapabilityPreviewJournalImport = "previewJournalImport"
+	CapabilityManageTeacherHours   = "manageTeacherHours"
+	CapabilityManageUsers          = "manageUsers"
+	CapabilityManageSettings       = "manageSettings"
+	CapabilityViewAuditLog         = "viewAuditLog"
+	CapabilityDeletePayments       = "deletePayments"
+	CapabilityDeleteStudents       = "deleteStudents"
+	CapabilityDeleteCourses        = "deleteCourses"
 )
 
 func CapabilitiesForRole(role string) map[string]bool {
 	isAdmin := role == auth.RoleAdmin
 	isOperationalUser := isAdmin || role == auth.RoleStaff
 	return map[string]bool{
-		CapabilityBackups:        isOperationalUser,
-		"emailSend":              true,
-		"invoiceArchive":         true,
-		"pdfDownload":            true,
-		"pdfGenerate":            true,
-		CapabilityManageUsers:    isAdmin,
-		CapabilityManageSettings: isOperationalUser,
-		CapabilityViewAuditLog:   isAdmin,
-		CapabilityDeletePayments: isOperationalUser,
-		CapabilityDeleteStudents: isOperationalUser,
-		CapabilityDeleteCourses:  isOperationalUser,
+		CapabilityBackups:              isOperationalUser,
+		CapabilityPreviewJournalImport: isAdmin,
+		"emailSend":                    true,
+		"invoiceArchive":               true,
+		"pdfDownload":                  true,
+		"pdfGenerate":                  true,
+		CapabilityManageTeacherHours:   isAdmin,
+		CapabilityManageUsers:          isAdmin,
+		CapabilityManageSettings:       isOperationalUser,
+		CapabilityViewAuditLog:         isAdmin,
+		CapabilityDeletePayments:       isOperationalUser,
+		CapabilityDeleteStudents:       isOperationalUser,
+		CapabilityDeleteCourses:        isOperationalUser,
 	}
 }
 

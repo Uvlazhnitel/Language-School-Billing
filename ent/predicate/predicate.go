@@ -27,11 +27,17 @@ type Invoice func(*sql.Selector)
 // InvoiceLine is the predicate function for invoiceline builders.
 type InvoiceLine func(*sql.Selector)
 
+// JournalImport is the predicate function for journalimport builders.
+type JournalImport func(*sql.Selector)
+
 // Payment is the predicate function for payment builders.
 type Payment func(*sql.Selector)
 
 // PaymentOperation is the predicate function for paymentoperation builders.
 type PaymentOperation func(*sql.Selector)
+
+// PaymentReceipt is the predicate function for paymentreceipt builders.
+type PaymentReceipt func(*sql.Selector)
 
 // ReleaseNoticeView is the predicate function for releasenoticeview builders.
 type ReleaseNoticeView func(*sql.Selector)
@@ -44,6 +50,9 @@ type Student func(*sql.Selector)
 
 // Teacher is the predicate function for teacher builders.
 type Teacher func(*sql.Selector)
+
+// TeacherMonthHours is the predicate function for teachermonthhours builders.
+type TeacherMonthHours func(*sql.Selector)
 
 // User is the predicate function for user builders.
 type User func(*sql.Selector)

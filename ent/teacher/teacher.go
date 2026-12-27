@@ -16,6 +16,8 @@ const (
 	FieldFullName = "full_name"
 	// FieldIsActive holds the string denoting the is_active field in the database.
 	FieldIsActive = "is_active"
+	// FieldHourlyRateCents holds the string denoting the hourly_rate_cents field in the database.
+	FieldHourlyRateCents = "hourly_rate_cents"
 	// EdgeCourses holds the string denoting the courses edge name in mutations.
 	EdgeCourses = "courses"
 	// Table holds the table name of the teacher in the database.
@@ -34,6 +36,7 @@ var Columns = []string{
 	FieldID,
 	FieldFullName,
 	FieldIsActive,
+	FieldHourlyRateCents,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -49,6 +52,8 @@ func ValidColumn(column string) bool {
 var (
 	// DefaultIsActive holds the default value on creation for the "is_active" field.
 	DefaultIsActive bool
+	// DefaultHourlyRateCents holds the default value on creation for the "hourly_rate_cents" field.
+	DefaultHourlyRateCents int64
 )
 
 // OrderOption defines the ordering options for the Teacher queries.
@@ -67,6 +72,11 @@ func ByFullName(opts ...sql.OrderTermOption) OrderOption {
 // ByIsActive orders the results by the is_active field.
 func ByIsActive(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldIsActive, opts...).ToFunc()
+}
+
+// ByHourlyRateCents orders the results by the hourly_rate_cents field.
+func ByHourlyRateCents(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldHourlyRateCents, opts...).ToFunc()
 }
 
 // ByCoursesCount orders the results by courses count.

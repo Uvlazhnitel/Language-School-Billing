@@ -303,6 +303,7 @@ SET allocation_source = 'student_credit',
         ELSE substr(note, 1, length(note) - length(?))
     END
 WHERE invoice_id IS NOT NULL
+  AND receipt_id IS NULL
   AND allocation_source = 'direct'
   AND (
       note = 'Applied from student credit'

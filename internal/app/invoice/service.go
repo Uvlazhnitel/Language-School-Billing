@@ -63,6 +63,8 @@ func NewWithInvoicesDir(db *ent.Client, invoicesDir string) *Service {
 
 // ListItem represents a summary of an invoice for list views.
 type ListItem struct {
+	Paid                     float64 `json:"paid"`
+	Remaining                float64 `json:"remaining"`
 	ID                       int     `json:"id"`               // Invoice ID
 	Version                  int     `json:"version"`          // Optimistic-lock revision
 	StudentID                int     `json:"studentId"`        // Student ID
@@ -215,81 +217,6 @@ func buildCourseLineDescription(courseName string) string {
 	return fmt.Sprintf("Dalības maksa par %s", courseName)
 }
 
-// buildPerLessonLine creates an invoice line for per-lesson billing.
-func (s *Service) buildPerLessonLine(ctx context.Context, en *ent.Enrollment, y, m int, lessonPriceCents int64) (*ent.InvoiceLineCreate, float64, int64, error) {
-	// Query attendance for the month
-	am, err := s.db.AttendanceMonth.Query().Where(
-		attendancemonth.StudentIDEQ(en.StudentID),
-		attendancemonth.CourseIDEQ(en.CourseID),
-		attendancemonth.YearEQ(y),
-		attendancemonth.MonthEQ(m),
-	).Only(ctx)
-
-	qty := 0.0
-	if err != nil && !ent.IsNotFound(err) {
-		return nil, 0, 0, err
-	}
-	if am != nil {
-		qty = am.Hours
-	}
-	amountCents := money.MulFloatToCents(qty, lessonPriceCents)
-	c, err := s.db.Course.Get(ctx, en.CourseID)
-	if err != nil {
-		return nil, 0, 0, err
-	}
-	courseName := c.Name
-
-	desc := buildCourseLineDescription(courseName)
-
-	line := s.db.InvoiceLine.Create().
-		SetEnrollmentID(en.ID).
-		SetDescription(desc).
-		SetQty(qty).
-		SetUnitPriceCents(lessonPriceCents).
-		SetAmountCents(amountCents)
-
-	return line, qty, amountCents, nil
-}
-
-// buildSubscriptionLine creates an invoice line for subscription billing
-func (s *Service) buildSubscriptionLine(ctx context.Context, en *ent.Enrollment, y, m int, lessonPriceCents int64, lessonsHeld float64) (*ent.InvoiceLineCreate, int64, error) {
-	unitPriceCents := en.SubscriptionLessonPriceCents
-	if unitPriceCents < 0 {
-		unitPriceCents = lessonPriceCents
-	}
-	amountCents := money.MulFloatToCents(lessonsHeld, unitPriceCents)
-	c, err := s.db.Course.Get(ctx, en.CourseID)
-	if err != nil {
-		return nil, 0, err
-	}
-	courseName := c.Name
-
-	desc := buildCourseLineDescription(courseName)
-
-	line := s.db.InvoiceLine.Create().
-		SetEnrollmentID(en.ID).
-		SetDescription(desc).
-		SetQty(lessonsHeld).
-		SetUnitPriceCents(unitPriceCents).
-		SetAmountCents(amountCents)
-
-	return line, amountCents, nil
-}
-
-// buildMaterialsLine creates a fixed invoice line for monthly learning materials.
-// InvoiceLine requires an enrollment reference, so this line is attached to one of
-// the student's enrollments for the billing period.
-func (s *Service) buildMaterialsLine(enrollmentID int) (*ent.InvoiceLineCreate, int64) {
-	line := s.db.InvoiceLine.Create().
-		SetEnrollmentID(enrollmentID).
-		SetDescription(materialsLineDescription).
-		SetQty(1).
-		SetUnitPriceCents(materialsLineAmountCents).
-		SetAmountCents(materialsLineAmountCents)
-
-	return line, materialsLineAmountCents
-}
-
 // getSettings retrieves the singleton settings record
 // getSettings retrieves the singleton Settings entity from the database.
 func (s *Service) getSettings(ctx context.Context) (*ent.Settings, error) {
@@ -402,80 +329,11 @@ func (s *Service) rebuildDraftForStudent(ctx context.Context, studentID, y, m in
 func (s *Service) rebuildDraftForStudentInStore(ctx context.Context, studentID, y, m int) (rebuildInvoiceResult, error) {
 	res := rebuildInvoiceResult{}
 
-	ens, err := s.db.Enrollment.Query().
-		Where(enrollment.StudentIDEQ(studentID)).
-		All(ctx)
+	calculation, err := s.CalculateStudentDraft(ctx, studentID, y, m, nil)
 	if err != nil {
 		return res, err
 	}
-
-	lineCapacity := len(ens) + 1
-	if lineCapacity < 1 {
-		lineCapacity = 1
-	}
-	lines := make([]*ent.InvoiceLineCreate, 0, lineCapacity)
-	var totalCents int64
-
-	var materialsEnrollment, fallbackMaterialsEnrollment *ent.Enrollment
-	hasLessons := false
-	for _, en := range ens {
-		lp, _, err := s.resolvePrices(ctx, en, y, m)
-		if err != nil {
-			return res, err
-		}
-		held, err := s.subscriptionLessonsHeld(ctx, en.StudentID, en.CourseID, y, m)
-		if err != nil {
-			return res, err
-		}
-		if held > 0 {
-			hasLessons = true
-		}
-		if en.ChargeMaterials {
-			if fallbackMaterialsEnrollment == nil {
-				fallbackMaterialsEnrollment = en
-			}
-			if held > 0 && materialsEnrollment == nil {
-				materialsEnrollment = en
-			}
-		}
-
-		switch en.BillingMode {
-		case BillingPerLesson:
-			line, qty, amount, err := s.buildPerLessonLine(ctx, en, y, m, lp)
-			if err != nil {
-				return res, err
-			}
-			if qty <= 0 || amount <= 0 {
-				continue
-			}
-			lines = append(lines, line)
-			totalCents += amount
-
-		case BillingSubscription:
-			lessonsHeld := held
-			if lessonsHeld <= 0 {
-				continue
-			}
-			line, amount, err := s.buildSubscriptionLine(ctx, en, y, m, lp, lessonsHeld)
-			if err != nil {
-				return res, err
-			}
-			lines = append(lines, line)
-			totalCents += amount
-
-		default:
-			fmt.Printf("Unexpected billing mode: %s\n", en.BillingMode)
-		}
-	}
-
-	if materialsEnrollment == nil {
-		materialsEnrollment = fallbackMaterialsEnrollment
-	}
-	if materialsEnrollment != nil && hasLessons {
-		materialsLine, materialsAmount := s.buildMaterialsLine(materialsEnrollment.ID)
-		lines = append(lines, materialsLine)
-		totalCents += materialsAmount
-	}
+	lines, totalCents := calculation.Lines, calculation.TotalCents
 
 	existing, err := s.db.Invoice.Query().Where(
 		invoice.StudentIDEQ(studentID),
@@ -516,7 +374,7 @@ func (s *Service) rebuildDraftForStudentInStore(ctx context.Context, studentID, 
 			return res, createErr
 		}
 		for _, lc := range lines {
-			if _, saveErr := lc.SetInvoiceID(inv.ID).Save(ctx); saveErr != nil {
+			if saveErr := s.createDraftLine(ctx, inv.ID, lc); saveErr != nil {
 				return res, saveErr
 			}
 		}
@@ -527,7 +385,7 @@ func (s *Service) rebuildDraftForStudentInStore(ctx context.Context, studentID, 
 			return res, err
 		}
 		for _, lc := range lines {
-			if _, saveErr := lc.SetInvoiceID(existing.ID).Save(ctx); saveErr != nil {
+			if saveErr := s.createDraftLine(ctx, existing.ID, lc); saveErr != nil {
 				return res, saveErr
 			}
 		}
@@ -1146,6 +1004,16 @@ func (s *Service) List(ctx context.Context, y, m int, status string) ([]ListItem
 		q = q.Where(invoice.StatusEQ(StatusDraft))
 	}
 
+	return s.listItems(ctx, q)
+}
+
+func (s *Service) ListForStudent(ctx context.Context, studentID int) ([]ListItem, error) {
+	q := s.db.Invoice.Query().Where(invoice.StudentIDEQ(studentID)).WithStudent().
+		Order(ent.Desc(invoice.FieldPeriodYear), ent.Desc(invoice.FieldPeriodMonth))
+	return s.listItems(ctx, q)
+}
+
+func (s *Service) listItems(ctx context.Context, q *ent.InvoiceQuery) ([]ListItem, error) {
 	invs, err := q.All(ctx)
 	if err != nil {
 		return nil, err
@@ -1215,7 +1083,13 @@ func (s *Service) List(ctx context.Context, y, m int, status string) ([]ListItem
 			EmailCommunicationStatus: emailCommunicationStatus(iv),
 			LastEmailError:           optionalString(iv.LastEmailError),
 		}
-		applyReopenInfo(reopenInfo(iv, paymentMap[iv.ID]), &item.CanReopenDraft, &item.ReopenCreditAmount, &item.ReopenBlockedAmount)
+		info := reopenInfo(iv, paymentMap[iv.ID])
+		if iv.Status != invoice.StatusDraft && iv.Status != invoice.StatusCanceled {
+			paid := info.creditCents + info.blockedCents
+			item.Paid = money.CentsToEuros(paid)
+			item.Remaining = money.CentsToEuros(money.RemainingCents(iv.TotalAmountCents, paid))
+		}
+		applyReopenInfo(info, &item.CanReopenDraft, &item.ReopenCreditAmount, &item.ReopenBlockedAmount)
 		out = append(out, item)
 	}
 	return out, nil

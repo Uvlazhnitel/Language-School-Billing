@@ -5,6 +5,7 @@ export type ConfirmDialogState = {
   message: string;
   onConfirm: () => void | Promise<void>;
   confirmButtonLabel?: string;
+  confirmTone: "danger" | "primary";
 };
 
 export function useConfirmDialog() {
@@ -14,13 +15,15 @@ export function useConfirmDialog() {
     (
       messageText: string,
       onConfirm: () => void | Promise<void>,
-      confirmButtonLabel?: string
+      confirmButtonLabel?: string,
+      confirmTone: ConfirmDialogState["confirmTone"] = "danger"
     ) => {
       setConfirmDialog({
         isOpen: true,
         message: messageText,
         onConfirm,
         confirmButtonLabel,
+        confirmTone,
       });
     },
     []

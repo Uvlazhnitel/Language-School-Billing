@@ -1,4 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { ControlIcon } from "../components/ControlIcon";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import type { JournalApplyResult } from "../lib/api";
+import { refreshAfterJournalImport } from "../lib/journalApply";
 import type { AttendanceEditor, AttendanceSnapshot } from "../lib/attendanceEditor";
 import {
   courseKey,
@@ -12,19 +15,33 @@ import {
   teacherKey,
   type SheetFilters,
 } from "../lib/attendanceGroups";
-import type { TranslateFn } from "../lib/i18n";
+import type { TranslateFn, UiLocale } from "../lib/i18n";
 import {
   findAttendanceFocusEnrollmentId,
   type AttendanceFocusTarget,
 } from "../lib/attendanceFocus";
 export type { AttendanceFocusTarget } from "../lib/attendanceFocus";
 
+const JournalImportModal = lazy(() =>
+  import("../components/modals/JournalImportModal").then((module) => ({ default: module.JournalImportModal }))
+);
+
+const JournalHistoryModal = lazy(() =>
+  import("../components/modals/JournalHistoryModal").then((module) => ({ default: module.JournalHistoryModal }))
+);
+
 type Props = {
   editor: AttendanceEditor;
   snapshot: AttendanceSnapshot;
+  canPreviewJournalImport?: boolean;
+  canPhotoImport?: boolean;
+  locale?: UiLocale;
   phones: Map<number, string>;
   onRefresh: () => void;
   onOpenInvoices: () => void;
+  onJournalAttendance?: (result: JournalApplyResult) => void;
+  onJournalApplied?: (result: JournalApplyResult) => void;
+  onJournalInvoices?: (result: JournalApplyResult) => void;
   onOpenEnrollments: () => void;
   onOpenStudent: (id: number) => unknown;
   focusTarget?: AttendanceFocusTarget | null;
@@ -37,9 +54,15 @@ type Props = {
 export function AttendanceScreen({
   editor,
   snapshot,
+  canPreviewJournalImport = false,
+  canPhotoImport = false,
+  locale = "lv-LV",
   phones,
   onRefresh,
   onOpenInvoices,
+  onJournalAttendance,
+  onJournalApplied,
+  onJournalInvoices,
   onOpenEnrollments,
   onOpenStudent,
   focusTarget,
@@ -49,6 +72,8 @@ export function AttendanceScreen({
   courseTypeLabel,
 }: Props) {
   const { rows, entries, loading, error } = snapshot;
+  const [journalOpen, setJournalOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [filters, setFilters] = useState<SheetFilters>(emptySheetFilters);
   const [selection, setSelection] = useState<{ teacher: string; course: string } | null>(null);
   const refs = useRef(new Map<number, HTMLInputElement>());
@@ -128,6 +153,12 @@ export function AttendanceScreen({
           <button className="btnPrimary" onClick={() => void editor.guard(onOpenInvoices)}>
             {t("attendance.invoices")}
           </button>
+          {canPreviewJournalImport && (
+            <>
+              <button type="button" onClick={() => void editor.guard(() => setJournalOpen(true))}>{t("journal.import")}</button>
+              <button type="button" onClick={() => void editor.guard(() => setHistoryOpen(true))}>{t("journal.history.title")}</button>
+            </>
+          )}
           <button onClick={() => void editor.guard(onRefresh)}>{t("button.refresh")}</button>
           <button onClick={() => void editor.guard(onOpenEnrollments)}>
             {t("tabs.enrollments")}
@@ -223,7 +254,7 @@ export function AttendanceScreen({
                 )
               }
             >
-              <span aria-hidden="true">{open.teacher === teacher.key ? "▾" : "▸"}</span>
+              <ControlIcon name="disclosure" className="controlDisclosureIcon" />
               <span>{teacher.name || t("attendance.unassigned")}</span>
               <small>{t("attendance.toFill", { count: teacher.missing })}</small>
             </button>
@@ -250,7 +281,7 @@ export function AttendanceScreen({
                           )
                         }
                       >
-                        <span aria-hidden="true">{open.course === course.key ? "▾" : "▸"}</span>
+                        <ControlIcon name="disclosure" className="controlDisclosureIcon" />
                         <span>
                           {first.courseName}{" "}
                           <small>
@@ -419,6 +450,25 @@ export function AttendanceScreen({
           )}
         </section>
       ))}
+      {canPreviewJournalImport && historyOpen && (
+        <Suspense fallback={<div className="modal"><div className="modalBody" role="dialog" aria-modal="true" aria-label={t("journal.history.title")}><p role="status">{t("label.loading")}</p><button onClick={() => setHistoryOpen(false)}>{t("button.close")}</button></div></div>}>
+          <JournalHistoryModal year={editor.year} month={editor.month} locale={locale} t={t} onClose={() => setHistoryOpen(false)} />
+        </Suspense>
+      )}
+      {canPreviewJournalImport && journalOpen && (
+        <Suspense fallback={
+          <div className="modal">
+            <div className="modalBody" role="dialog" aria-modal="true" aria-label={t("journal.import")}>
+              <p role="status">{t("label.loading")}</p>
+              <button type="button" onClick={() => setJournalOpen(false)}>{t("button.cancel")}</button>
+            </div>
+          </div>
+        }>
+          <JournalImportModal canPhotoImport={canPhotoImport} year={editor.year} month={editor.month} locale={locale} t={t} onClose={(result) => { setJournalOpen(false); if (result) onJournalAttendance?.(result); }}
+            onApplied={(result) => refreshAfterJournalImport(result, editor, onRefresh, (applied) => onJournalApplied?.(applied))}
+            onViewInvoices={(result) => { setJournalOpen(false); if (onJournalInvoices) onJournalInvoices(result); else onOpenInvoices(); }} />
+        </Suspense>
+      )}
     </div>
   );
 }

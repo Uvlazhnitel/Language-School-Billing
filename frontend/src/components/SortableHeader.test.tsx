@@ -30,7 +30,9 @@ describe("sortable headings", () => {
       expect(html).toContain('aria-sort="descending"');
       expect(html).toContain(t("sort.nextAscending", { column: "Amount" }));
       expect(html).toContain('type="button"');
-      expect(html).toContain('aria-hidden="true">↓');
+      expect(html).toContain(
+        'class="tableSortArrow tableSortArrow--active" aria-hidden="true"><svg'
+      );
       expect(html).not.toContain("sort.nextAscending");
     }
   );
@@ -73,7 +75,7 @@ describe("sortable headings", () => {
       </>
     );
     expect(html).toContain('aria-sort="none"');
-    expect(html).toContain('aria-hidden="true">↕');
+    expect(html).toContain('class="tableSortArrow" aria-hidden="true"><svg');
     expect(html).toContain('class="tableSortReset" disabled=""');
     expect(html).toContain('aria-label="Sort direction" disabled=""');
   });

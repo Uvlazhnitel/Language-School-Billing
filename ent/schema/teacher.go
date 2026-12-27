@@ -12,6 +12,7 @@ func (Teacher) Fields() []ent.Field {
 	return []ent.Field{
 		field.String("full_name"),
 		field.Bool("is_active").Default(true),
+		field.Int64("hourly_rate_cents").Default(1250),
 	}
 }
 

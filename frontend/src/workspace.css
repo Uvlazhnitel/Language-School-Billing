@@ -1,0 +1,1294 @@
+/* Shared accounting workspace */
+:root {
+  --bg: #f5f6f7;
+  --bg-soft: #fafbfc;
+  --surface: #fff;
+  --surface-accent: #faf5f1;
+  --border: #dce0e4;
+  --border-strong: #c6ccd2;
+  --text: #20242a;
+  --muted: #606975;
+  --muted-strong: #3e4651;
+  --accent: #a34b21;
+  --accent-strong: #914118;
+  --accent-soft: #f8e8de;
+  --accent-pale: #fbf3ef;
+  --button-primary: #a64c20;
+  --button-primary-hover: #8f3f17;
+  --button-border: #cbd0d5;
+  --radius-xl: 12px;
+  --radius-lg: 10px;
+  --radius-md: 8px;
+  --radius-sm: 6px;
+  --button-radius: var(--control-radius);
+  --shadow-xl: 0 12px 36px #16202b1a;
+  --shadow-lg: 0 2px 8px #16202b09;
+  --shadow-md: 0 1px 3px #16202b0b;
+  --button-font: inherit;
+  --focus: 0 0 0 2px var(--accent-strong);
+}
+html,
+body {
+  background: var(--bg);
+  color: var(--text);
+}
+body {
+  background-image: none;
+  font:
+    15px/1.45 Nunito,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+}
+.container {
+  width: 100%;
+  max-width: none;
+  padding: 0;
+  margin: 0;
+}
+.schoolShell {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: clamp(172px, 15vw, 230px) minmax(0, 1fr);
+}
+.schoolSidebar {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  height: 100dvh;
+  background: white;
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  padding: 0 10px 18px;
+  z-index: 4;
+}
+.schoolBrand {
+  display: block;
+  width: 120px;
+  max-width: 100%;
+  height: auto;
+}
+.brandLine {
+  min-height: 66px;
+  display: flex;
+  align-items: center;
+  padding: 0 15px;
+}
+.schoolSidebar nav,
+.sidebarFoot {
+  display: grid;
+  gap: 4px;
+}
+.schoolSidebar nav {
+  margin-top: 18px;
+}
+.schoolSidebar button,
+.sidebarFoot summary {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 11px;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-radius: var(--control-radius);
+  color: var(--text);
+  padding: 8px 12px;
+  min-height: var(--control-height);
+}
+.schoolSidebar button:hover,
+.sidebarFoot summary:hover {
+  background: var(--bg-soft);
+}
+.schoolSidebar button[aria-current="page"] {
+  background: var(--accent-pale);
+  box-shadow: inset 3px 0 var(--accent);
+  color: var(--accent-strong);
+  font-weight: 700;
+}
+.sidebarFoot {
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+.sidebarFoot details {
+  min-width: 0;
+}
+.sidebarFoot summary {
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  list-style: none;
+}
+.sidebarFoot summary::-webkit-details-marker {
+  display: none;
+}
+.sidebarFoot summary .controlDisclosureIcon {
+  margin-left: auto;
+}
+.sidebarFoot details button {
+  display: block;
+  width: 100%;
+}
+.schoolSidebar .mobileMenu {
+  display: none;
+}
+.schoolMain {
+  min-width: 0;
+}
+.schoolTopbar {
+  padding: 12px clamp(18px, 2.5vw, 40px);
+  background: white;
+  border-bottom: 1px solid var(--border);
+}
+.globalSearch {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: min(100%, 520px);
+  position: relative;
+  color: var(--muted);
+}
+.globalSearch > svg {
+  position: absolute;
+  left: 12px;
+  pointer-events: none;
+}
+.globalSearch input {
+  width: 100%;
+  padding-left: 38px;
+  background-color: var(--surface);
+}
+.searchResults {
+  position: absolute;
+  z-index: 8;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  max-height: 65vh;
+  overflow: auto;
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: var(--shadow-xl);
+  padding: 5px;
+}
+.searchResults > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid var(--border);
+  padding: 4px;
+}
+.searchResults > div button:first-child {
+  border: 0;
+  text-align: left;
+  align-items: start;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  box-shadow: none;
+}
+.searchResults small,
+.studentRecord td small {
+  display: block;
+  color: var(--muted);
+}
+.schoolBody {
+  padding: 22px clamp(16px, 2.4vw, 38px) 42px;
+  max-width: 1760px;
+  margin-inline: auto;
+  min-width: 0;
+}
+.pageHeading,
+.recordHeading,
+.recordActions,
+.brandLine {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.pageHeading {
+  margin-bottom: 22px;
+  flex-wrap: wrap;
+}
+.schoolBody h1 {
+  font-size: clamp(24px, 2.1vw, 34px);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.18;
+  margin: 0;
+}
+.schoolBody h2,
+.paymentDialog h2 {
+  font-size: 21px;
+  letter-spacing: -0.025em;
+  margin: 0 0 16px;
+}
+.schoolBody h3 {
+  font-size: 17px;
+  letter-spacing: -0.01em;
+  margin: 18px 0 12px;
+}
+.globalSearch input {
+  padding-left: 38px;
+}
+.schoolShell .linkButton,
+.backLink {
+  color: var(--accent-strong);
+  font-weight: 700;
+  background: none;
+  border: 0;
+  padding: 4px 0;
+  box-shadow: none;
+}
+.schoolShell .linkButton:hover,
+.backLink:hover {
+  text-decoration: underline;
+}
+.periodPicker,
+.recordActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.periodPicker select,
+.periodPicker input {
+  background-color: var(--surface);
+  max-width: 100%;
+}
+.periodPicker input {
+  width: 70px;
+}
+.sectionTabs {
+  display: flex;
+  gap: clamp(4px, 1vw, 18px);
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 18px;
+  overflow: auto;
+}
+.sectionTabs button {
+  background: transparent;
+  border: 0;
+  border-radius: var(--control-radius) var(--control-radius) 0 0;
+  box-shadow: none;
+  padding: 9px 12px;
+  color: var(--muted-strong);
+  flex: none;
+}
+.sectionTabs button:hover:not(:disabled) {
+  background: var(--control-hover);
+}
+.sectionTabs button:focus-visible {
+  outline-offset: -2px;
+}
+.sectionTabs button[aria-current="page"] {
+  color: var(--accent-strong);
+  box-shadow: inset 0 -3px var(--accent);
+  font-weight: 800;
+}
+.studentRecord,
+.overviewPage,
+.studentDirectory {
+  min-width: 0;
+}
+.studentRecord {
+  background: white;
+  border: 1px solid var(--border);
+  padding: clamp(16px, 2.2vw, 32px);
+  border-radius: 10px;
+}
+.recordHeading {
+  margin: 12px 0 20px;
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+.recordHeading h1 {
+  display: inline;
+  margin-right: 8px;
+}
+.recordHeading p {
+  margin: 8px 0 0;
+  color: var(--muted);
+}
+.recordActions {
+  justify-content: flex-start;
+}
+.metricStrip {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  align-items: stretch;
+  border-block: 1px solid var(--border);
+  padding: 16px 0;
+  background: white;
+  font-variant-numeric: tabular-nums;
+}
+.metricStrip > div,
+.metricStrip > button {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 5px;
+  text-align: left;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: white;
+  color: var(--text);
+  padding: 0 clamp(10px, 2vw, 28px);
+  border-left: 1px solid var(--border);
+}
+.metricStrip > :first-child {
+  border-left: 0;
+  padding-left: 0;
+}
+.metricStrip span {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+.metricStrip strong {
+  font-size: clamp(20px, 1.8vw, 29px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.metricStrip > button:hover span {
+  color: var(--accent);
+  text-decoration: underline;
+}
+.overviewRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  align-items: center;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+.overviewRow strong:last-child {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.overviewPage > .metricStrip,
+.overviewColumns > section {
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 20px;
+  background: white;
+}
+.overviewColumns {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 18px;
+  margin-top: 20px;
+}
+.overviewColumns h2 {
+  font-size: 18px;
+  margin: 0 0 8px;
+}
+.overviewRow small {
+  color: var(--muted);
+}
+.contactList > div {
+  display: grid;
+  grid-template-columns: minmax(110px, 22%) 1fr;
+  gap: 12px;
+  border-bottom: 1px solid var(--border);
+  padding: 9px 0;
+}
+.contactList dt {
+  color: var(--muted);
+}
+.contactList dd {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.schoolBody table,
+.modalBody table {
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  box-shadow: none;
+  background: white;
+  font-variant-numeric: tabular-nums;
+}
+.schoolBody th,
+.modalBody th {
+  background: #f4f5f6;
+  color: #4b545e;
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: 0;
+  padding: 10px;
+}
+.schoolBody td,
+.modalBody td {
+  padding: 10px;
+  border-color: var(--border);
+  font-size: 14px;
+}
+.schoolBody .detailCard,
+.schoolBody .sectionBanner,
+.schoolBody .filterToolbar,
+.schoolBody .settingsCard,
+.schoolBody .emptyState,
+.modalBody,
+.authCard {
+  background: white;
+  border-color: var(--border);
+  border-radius: 9px;
+  box-shadow: var(--shadow-md);
+}
+.schoolBody .detailCard {
+  min-width: 0;
+}
+.schoolBody .statusPill {
+  font-size: 12px;
+  padding: 3px 8px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.directoryTable th:nth-child(4),
+.directoryTable td:nth-child(4),
+.directoryTable td:last-child {
+  text-align: right;
+}
+.overflowActions {
+  position: relative;
+}
+.overflowActions > summary {
+  list-style: none;
+}
+.overflowActions > summary::-webkit-details-marker {
+  display: none;
+}
+.overflowActions[open] > summary {
+  --action-text: var(--accent-strong);
+  --action-border: var(--accent);
+}
+.overflowActions > div {
+  background: white;
+  display: grid;
+  min-width: 164px;
+  max-width: calc(100vw - 24px);
+  border: 1px solid var(--border);
+  border-radius: var(--control-radius);
+  padding: 6px;
+  box-shadow: var(--shadow-lg);
+}
+.recordActions .overflowActions > div {
+  position: absolute;
+  right: 0;
+  z-index: 3;
+}
+.overflowActions button {
+  justify-content: flex-start;
+  text-align: left;
+  --action-border: transparent;
+  --action-hover-border: transparent;
+}
+.overflowActions button:focus-visible {
+  outline-offset: -2px;
+}
+
+.confirmDialog,
+.paymentDialog {
+  width: min(410px, calc(100vw - 24px));
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow-xl);
+  color: var(--text);
+  max-height: 94dvh;
+}
+.confirmDialog::backdrop,
+.paymentDialog::backdrop {
+  background: #15202e55;
+}
+.paymentDialog fieldset {
+  display: grid;
+  gap: 13px;
+  border: 0;
+  padding: 0;
+  margin: 16px 0 0;
+}
+.paymentDialog label {
+  display: grid;
+  gap: 5px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.paymentDialog .paymentRecipient {
+  font-size: 18px;
+  font-weight: 700;
+  margin: 0;
+}
+.formHint {
+  font-size: 14px;
+  color: var(--muted);
+}
+.modal {
+  backdrop-filter: none;
+}
+.schoolBody .tableWrap {
+  max-width: 100%;
+  overflow: auto;
+}
+/* Student record shares the white working surface with the header. */
+.schoolMain:has(.studentRecord) {
+  background: white;
+}
+.schoolBody:has(.studentRecord) {
+  padding-top: 20px;
+}
+.studentRecord {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+}
+.schoolBody .recordHeading h1 {
+  font-size: clamp(27px, 2.6vw, 40px);
+}
+.schoolBody .recordHeading p {
+  font-size: 16px;
+}
+.schoolShell {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+.schoolSidebar nav button {
+  font-size: 15px;
+  font-weight: 600;
+}
+.recordHeading {
+  margin: 18px 0 24px;
+}
+.recordActions {
+  padding-top: 3px;
+}
+.recordSection {
+  padding-top: 5px;
+}
+.studentRecord .metricStrip {
+  padding-block: 20px;
+}
+.studentRecord .metricStrip strong {
+  font-weight: 700;
+}
+.studentRecord .sectionTabs button {
+  padding-inline: 12px;
+}
+.studentRecord .sectionTabs {
+  margin-bottom: 22px;
+}
+.studentRecord .recordSection h3 {
+  margin: 22px 0 12px;
+}
+.schoolShell .linkButton {
+  text-decoration: none;
+}
+.schoolShell .linkButton:hover {
+  text-decoration: underline;
+}
+.overviewPage .overviewRow:last-child {
+  border-bottom: 0;
+}
+@media (max-width: 1040px) {
+  .overviewColumns {
+    grid-template-columns: 1fr;
+  }
+  .originScreen > table,
+  .schoolBody > table {
+    display: block;
+    overflow: auto;
+  }
+}
+@media (max-width: 740px) {
+  .schoolShell {
+    display: block;
+  }
+  .schoolSidebar {
+    position: relative;
+    height: auto;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+    padding: 0 12px;
+    z-index: 5;
+  }
+  .schoolSidebar nav,
+  .sidebarFoot {
+    display: none;
+  }
+  .schoolSidebar.expanded nav,
+  .schoolSidebar.expanded .sidebarFoot {
+    display: grid;
+    margin: 0 0 10px;
+  }
+  .brandLine {
+    min-height: 48px;
+    padding: 0 4px;
+  }
+  .schoolBrand {
+    width: 104px;
+  }
+  .schoolSidebar .mobileMenu {
+    display: inline-flex;
+  }
+  .schoolTopbar {
+    padding: 8px 14px;
+  }
+  .schoolBody {
+    padding: 14px 12px 24px;
+  }
+  .schoolBody h1 {
+    font-size: 24px;
+  }
+  .studentRecord {
+    padding: 14px;
+  }
+  .metricStrip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-flow: row;
+    gap: 12px;
+  }
+  .metricStrip > :nth-child(odd) {
+    border-left: 0;
+    padding-left: 0;
+  }
+  .overviewColumns {
+    gap: 12px;
+  }
+  .overviewRow {
+    gap: 5px 10px;
+  }
+  .sectionTabs {
+    gap: 0;
+  }
+  .directoryTable,
+  .directoryTable tbody,
+  .directoryTable tr,
+  .directoryTable td {
+    display: block;
+  }
+  .directoryTable thead {
+    display: none;
+  }
+  .directoryTable tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+    padding: 8px;
+    gap: 3px 8px;
+  }
+  .schoolBody .directoryTable td {
+    border: 0;
+    padding: 0;
+  }
+  .directoryTable td:nth-child(2) {
+    grid-row: 2;
+    grid-column: 1;
+    color: var(--muted);
+  }
+  .directoryTable td:nth-child(3) {
+    grid-row: 3;
+    grid-column: 1;
+  }
+  .directoryTable td:nth-child(4) {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .directoryTable td:last-child {
+    grid-row: 2 / span 2;
+    grid-column: 2;
+  }
+  .pageHeading {
+    margin-bottom: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.accountTotals {
+  margin-top: 1.25rem;
+}
+.accountTotals summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+
+.invoiceArchiveList,
+.invoiceArchiveMonths,
+.invoiceArchiveFiles {
+  grid-template-columns: minmax(0, 1fr);
+}
+.invoiceArchiveYear,
+.invoiceArchiveMonth,
+.invoiceArchiveInvoiceInfo {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  .invoiceArchiveYear,
+  .invoiceArchiveMonth,
+  .invoiceArchiveFileRow {
+    padding: 8px;
+  }
+  .invoiceArchiveMetaGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.confirmDialog h2 {
+  margin: 0;
+  font-size: 1.3rem;
+}
+.confirmDialog p {
+  margin: 16px 0 24px;
+}
+
+.studentRecord .metricStrip > .studentRecordBalance {
+  padding-inline: 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-soft);
+}
+
+.studentRecord .metricStrip > .studentRecordBalance[data-balance-sign="negative"] {
+  color: var(--bad);
+  background: var(--bad-soft);
+}
+
+.studentRecord .metricStrip > .studentRecordBalance[data-balance-sign="positive"] {
+  color: var(--good);
+  background: var(--good-soft);
+}
+
+.studentRecord .studentPeriodShortcut[aria-pressed="true"] {
+  border-radius: var(--radius-sm);
+  background: var(--accent-pale);
+  box-shadow: inset 0 -2px var(--accent);
+}
+
+.studentPeriodShortcut .studentPeriodStatus {
+  color: var(--muted-strong);
+  font-size: 15px;
+}
+
+.studentMonthNavigation {
+  display: flex;
+  gap: 6px;
+  width: fit-content;
+  max-width: 100%;
+  margin-bottom: 17px;
+}
+
+.studentMonthNavigation > button {
+  flex: 0 0 var(--control-height);
+  padding: 0;
+}
+
+.studentMonthNavigation details,
+.studentMonthNavigation summary {
+  min-width: 0;
+}
+
+.studentMonthNavigation details {
+  position: relative;
+}
+
+.studentMonthNavigation summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  list-style: none;
+  cursor: pointer;
+  border: 1px solid var(--button-border);
+  min-height: var(--control-height);
+  border-radius: var(--control-radius);
+  padding: 7px 12px;
+  font-weight: 600;
+}
+
+.studentMonthNavigation summary::-webkit-details-marker {
+  display: none;
+}
+
+.studentMonthOptions {
+  position: absolute;
+  z-index: 3;
+  top: calc(100% + 6px);
+  left: -48px;
+  width: max-content;
+  max-width: min(330px, calc(100vw - 32px));
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+}
+
+.studentMonthOptions p {
+  margin: 0 0 6px;
+  color: var(--muted-strong);
+  font-size: 13px;
+}
+
+.studentMonthOptions ul,
+.studentInvoicePayments ul,
+.studentHistoryList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.studentMonthOptions ul {
+  max-height: min(225px, 35dvh);
+  overflow-y: auto;
+  margin-bottom: 12px;
+}
+
+.studentMonthOptions li > button {
+  width: 100%;
+  min-height: var(--control-compact-height);
+  text-align: left;
+}
+
+.studentMonthOptions button[aria-current="date"] {
+  background: var(--accent-pale);
+  color: var(--accent-strong);
+  border-color: var(--accent);
+}
+
+.studentMonthOptions form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.studentMonthOptions .periodPicker input {
+  width: 84px;
+}
+
+.studentInvoiceCard,
+.studentInvoiceEmpty {
+  padding: clamp(14px, 2vw, 22px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-soft);
+}
+
+.studentInvoiceEmpty,
+.studentAdvance {
+  margin: 0 0 12px;
+}
+
+.studentInvoiceHeading,
+.studentInvoiceActions,
+.studentHistoryFilters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.studentInvoiceHeading h2 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.studentInvoiceHeading .statusPill--partial {
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+}
+
+.studentInvoiceAmounts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px 18px;
+  margin: 16px 0;
+}
+
+.studentInvoiceAmounts > div {
+  min-width: 0;
+}
+
+.studentInvoiceAmounts dt {
+  color: var(--muted-strong);
+  font-size: 14px;
+}
+
+.studentInvoiceAmounts dd {
+  margin: 3px 0 0;
+  font-size: clamp(19px, 2.4vw, 26px);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.studentInvoiceDue dd {
+  color: var(--accent-strong);
+}
+
+.studentInvoicePayments li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 12px;
+  padding: 10px 2px;
+  border-bottom: 1px solid var(--border);
+  font-variant-numeric: tabular-nums;
+}
+
+.studentHistoryList > li {
+  display: grid;
+  grid-template-columns: minmax(90px, 120px) minmax(0, 1fr) auto 40px;
+  align-items: start;
+  gap: 8px 12px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.studentHistoryList time,
+.studentHistoryEvent small {
+  color: var(--muted);
+}
+
+.studentHistoryEvent {
+  display: flex;
+  gap: 2px 10px;
+  align-items: baseline;
+  flex-wrap: wrap;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.studentHistoryEvent small {
+  flex: 1 0 100%;
+}
+
+.studentHistoryEvent small:empty {
+  display: none;
+}
+
+.studentHistoryEvent .linkButton {
+  text-align: left;
+}
+
+.studentHistoryAmount {
+  font-variant-numeric: tabular-nums;
+}
+
+.invoiceReceiptAmount {
+  display: grid;
+  justify-items: end;
+  text-align: end;
+  gap: 3px;
+}
+
+.invoiceReceiptAmount small {
+  color: var(--muted);
+}
+
+.paymentBreakdown {
+  display: grid;
+  gap: 2px;
+  flex: 1 0 100%;
+  margin: 5px 0 0;
+  padding: 0;
+  font-size: 0.87rem;
+  color: var(--muted-strong);
+  list-style: none;
+}
+
+.paymentBreakdown > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+}
+
+.paymentBreakdown > li > span:first-child {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.paymentBreakdown > li > span:first-child::after {
+  content: " · ";
+}
+
+.paymentReceiptAmount > strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.paymentReceiptsTable td {
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.studentHistoryActions > summary {
+  display: grid;
+  place-content: center;
+}
+
+.studentHistoryActions > div {
+  position: absolute;
+  right: 0;
+  z-index: 2;
+}
+
+@media (max-width: 740px) {
+  .studentRecord {
+    padding: 0;
+  }
+
+  .studentRecord .metricStrip {
+    padding-block: 12px;
+  }
+
+  .studentRecord .metricStrip > div,
+  .studentRecord .metricStrip > button {
+    padding: 8px;
+  }
+
+  .studentRecord .metricStrip > .studentRecordBalance {
+    grid-column: 1 / -1;
+  }
+
+  .studentRecord .metricStrip > :nth-child(even) {
+    border-left: 0;
+  }
+
+  .studentRecord .metricStrip > :nth-child(2n + 3) {
+    border-left: 1px solid var(--border);
+  }
+
+  .studentRecord .sectionTabs {
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+
+  .studentRecord .sectionTabs button {
+    font-size: 14px;
+    padding: 10px;
+  }
+
+  .studentInvoiceAmounts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .studentInvoiceAmounts > div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .studentInvoiceAmounts dd {
+    margin: 0;
+    text-align: right;
+  }
+
+  .studentInvoiceActions {
+    display: grid;
+    gap: 8px;
+  }
+
+  .studentInvoicePayments li {
+    font-size: 14px;
+    gap: 8px;
+  }
+
+  .studentHistoryList > li {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    column-gap: 8px;
+  }
+
+  .studentHistoryEvent {
+    grid-column: 1 / span 2;
+    grid-row: 2;
+  }
+
+  .studentHistoryAmount {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .studentHistoryActions {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+  }
+}
+
+@media (max-width: 760px) {
+  .paymentReceiptsTable,
+  .paymentReceiptsTable tbody {
+    display: block;
+  }
+
+  .paymentReceiptsTable thead {
+    display: none;
+  }
+
+  .paymentReceiptsTable tbody > tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px 12px;
+    padding: 12px;
+  }
+
+  .paymentReceiptsTable tbody > tr + tr {
+    border-top: 1px solid var(--border);
+  }
+
+  .schoolBody .paymentReceiptsTable td {
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+
+  .paymentReceiptsTable td:nth-child(2) {
+    grid-area: 1 / 1 / 2 / -1;
+  }
+
+  .paymentReceiptsTable .paymentReceiptAmount,
+  .paymentReceiptsTable .paymentReceiptNote {
+    grid-column: 1 / -1;
+  }
+
+  .paymentReceiptsTable td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--muted);
+    font-size: 0.82rem;
+  }
+
+  .paymentReceiptsTable .paymentReceiptNote:not([data-label]) {
+    display: none;
+  }
+}
+
+.filterToolbarSearch {
+  position: relative;
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.filterToolbarSearch > .controlIcon {
+  position: absolute;
+  inset-inline-start: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.filterToolbarSearch > input {
+  width: 100%;
+  padding-inline-start: 37px;
+}
+
+.filterToolbarFooter .tableSortTools {
+  justify-content: flex-start;
+  margin: 0;
+}
+
+.filterToolbarFooter .tableSortReset {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.studentMonthNavigation summary:hover,
+.accountTotals summary:hover {
+  background: var(--control-hover);
+}
+
+.accountTotals summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--control-height);
+  padding-inline: 7px;
+  border-radius: var(--control-radius);
+  list-style: none;
+}
+
+.accountTotals summary::-webkit-details-marker {
+  display: none;
+}
+
+.paymentDialog .modalActions,
+.confirmDialog .modalActions {
+  position: static;
+  background: var(--surface);
+}
+
+.paymentDialogHeading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.paymentDialogHeading h2 {
+  margin: 0;
+}
+
+.paymentDialogHeading .controlIconButton {
+  --action-border: transparent;
+  --action-hover-border: transparent;
+}
+
+.paymentDialog .formHint {
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.paymentDialog textarea {
+  min-height: 68px;
+}
+
+@media (max-width: 760px) {
+  .paymentDialog .modalActions,
+  .confirmDialog .modalActions {
+    display: grid;
+    justify-content: stretch;
+    gap: 8px;
+  }
+
+  .paymentDialog .modalActions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .confirmDialog .modalActions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .filterToolbarTopRow > .filterToolbarSearch {
+    flex-basis: 100%;
+  }
+
+  .sectionTabs {
+    flex-wrap: wrap;
+  }
+
+}
