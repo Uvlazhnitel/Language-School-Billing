@@ -16,10 +16,17 @@ export class AuthorizationError extends Error {
   }
 }
 
+export class ApiRequestError extends Error {
+  constructor(message: string, public readonly code: string) {
+    super(message);
+    this.name = "ApiRequestError";
+  }
+}
+
 export class ConflictError extends Error {
   status: number;
 
-  constructor(message = "Conflict", status = 409) {
+  constructor(message = "Conflict", status = 409, public readonly code?: string) {
     super(message);
     this.name = "ConflictError";
     this.status = status;

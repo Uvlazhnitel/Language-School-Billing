@@ -1,20 +1,23 @@
+import { ActionDisclosure } from "./ActionDisclosure";
+import { ControlIcon } from "./ControlIcon";
+import { PaymentBreakdown } from "./PaymentBreakdown";
 import { useState } from "react";
-import type { EnrollmentDTO, InvoiceListItem, PaymentDTO } from "../lib/api";
+import type { EnrollmentDTO, InvoiceListItem, PaymentReceiptDTO } from "../lib/api";
 import type { TranslateFn } from "../lib/i18n";
 import { buildStudentActivity, type StudentActivityKind } from "../lib/studentActivity";
 
 type Props = {
   enrollments: EnrollmentDTO[];
   invoices: InvoiceListItem[];
-  payments: PaymentDTO[];
+  payments: PaymentReceiptDTO[];
   months: string[];
   formatDate: (value: string) => string;
   formatEUR: (amount: number) => string;
   invoiceStatusLabel: (status: string) => string;
   paymentMethodLabel: (method: string) => string;
   onOpenInvoice: (id: number) => void;
-  onDeletePayment?: (payment: PaymentDTO) => void;
-  deletingPaymentId: number | null;
+  onDeletePayment?: (payment: PaymentReceiptDTO) => void;
+  deletingPaymentId: string | null;
   t: TranslateFn;
 };
 
@@ -39,6 +42,7 @@ export function StudentHistory(props: Props) {
           <button
             type="button"
             key={value}
+            className="controlChoice"
             aria-pressed={filter === value}
             onClick={() => setFilter(value)}
           >
@@ -66,54 +70,42 @@ export function StudentHistory(props: Props) {
                 <div className="studentHistoryEvent">
                   {kind === "invoice" ? invoiceLink : <strong>{title}</strong>}
                   {payment && <span>{props.paymentMethodLabel(payment.method)}</span>}
-                  {payment && invoiceLink}
                   {invoice && kind === "invoice" && (
                     <span>
                       {props.months[invoice.month - 1]} {invoice.year}
                     </span>
                   )}
                   <small>{detail}</small>
+                  {payment && (
+                    <PaymentBreakdown
+                      payment={payment}
+                      formatEUR={formatEUR}
+                      onOpenInvoice={props.onOpenInvoice}
+                      t={t}
+                    />
+                  )}
                 </div>
                 {amount !== undefined && (
                   <strong className="studentHistoryAmount">{formatEUR(amount)}</strong>
                 )}
                 {payment && onDeletePayment && (
-                  <details
-                    className="overflowActions studentHistoryActions"
-                    onBlur={(event) => {
-                      if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget))
-                        event.currentTarget.open = false;
-                    }}
-                    onKeyDown={(event) => {
-                      if (event.key !== "Escape" || !event.currentTarget.open) return;
-                      event.preventDefault();
-                      event.currentTarget.open = false;
-                      event.currentTarget.querySelector("summary")?.focus();
-                    }}
+                  <ActionDisclosure
+                    className="studentHistoryActions"
+                    label={t("studentFinance.paymentActions", {
+                      amount: formatEUR(payment.amount),
+                      date,
+                    })}
                   >
-                    <summary
-                      aria-label={t("studentFinance.paymentActions", {
-                        amount: formatEUR(payment.amount),
-                        date,
-                      })}
+                    <button
+                      type="button"
+                      className="controlDangerMenu"
+                      disabled={props.deletingPaymentId !== null}
+                      onClick={() => onDeletePayment(payment)}
                     >
-                      •••
-                    </summary>
-                    <div>
-                      <button
-                        type="button"
-                        disabled={props.deletingPaymentId !== null}
-                        onClick={(event) => {
-                          const menu = event.currentTarget.closest("details");
-                          if (menu) menu.open = false;
-                          menu?.querySelector("summary")?.focus();
-                          onDeletePayment(payment);
-                        }}
-                      >
-                        {t("studentFinance.deletePayment")}
-                      </button>
-                    </div>
-                  </details>
+                      <ControlIcon name="delete" />
+                      {t("studentFinance.deletePayment")}
+                    </button>
+                  </ActionDisclosure>
                 )}
               </li>
             );

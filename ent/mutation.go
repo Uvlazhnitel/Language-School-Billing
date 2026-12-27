@@ -13,13 +13,16 @@ import (
 	"langschool/ent/enrollment"
 	"langschool/ent/invoice"
 	"langschool/ent/invoiceline"
+	"langschool/ent/journalimport"
 	"langschool/ent/payment"
 	"langschool/ent/paymentoperation"
+	"langschool/ent/paymentreceipt"
 	"langschool/ent/predicate"
 	"langschool/ent/releasenoticeview"
 	"langschool/ent/settings"
 	"langschool/ent/student"
 	"langschool/ent/teacher"
+	"langschool/ent/teachermonthhours"
 	"langschool/ent/user"
 	"langschool/ent/websession"
 	"sync"
@@ -45,12 +48,15 @@ const (
 	TypeEnrollment        = "Enrollment"
 	TypeInvoice           = "Invoice"
 	TypeInvoiceLine       = "InvoiceLine"
+	TypeJournalImport     = "JournalImport"
 	TypePayment           = "Payment"
 	TypePaymentOperation  = "PaymentOperation"
+	TypePaymentReceipt    = "PaymentReceipt"
 	TypeReleaseNoticeView = "ReleaseNoticeView"
 	TypeSettings          = "Settings"
 	TypeStudent           = "Student"
 	TypeTeacher           = "Teacher"
+	TypeTeacherMonthHours = "TeacherMonthHours"
 	TypeUser              = "User"
 	TypeWebSession        = "WebSession"
 )
@@ -7958,6 +7964,1352 @@ func (m *InvoiceLineMutation) ResetEdge(name string) error {
 	return fmt.Errorf("unknown InvoiceLine edge %s", name)
 }
 
+// JournalImportMutation represents an operation that mutates the JournalImport nodes in the graph.
+type JournalImportMutation struct {
+	config
+	op              Op
+	typ             string
+	id              *int
+	import_id       *string
+	teacher_id      *int
+	addteacher_id   *int
+	year            *int
+	addyear         *int
+	month           *int
+	addmonth        *int
+	source_type     *string
+	source_filename *string
+	source_sha256   *string
+	outcome_hash    *string
+	snapshot_hash   *string
+	status          *journalimport.Status
+	plan_json       *string
+	result_json     *string
+	prepared_by     *int
+	addprepared_by  *int
+	applied_by      *int
+	addapplied_by   *int
+	created_at      *time.Time
+	applied_at      *time.Time
+	clearedFields   map[string]struct{}
+	done            bool
+	oldValue        func(context.Context) (*JournalImport, error)
+	predicates      []predicate.JournalImport
+}
+
+var _ ent.Mutation = (*JournalImportMutation)(nil)
+
+// journalimportOption allows management of the mutation configuration using functional options.
+type journalimportOption func(*JournalImportMutation)
+
+// newJournalImportMutation creates new mutation for the JournalImport entity.
+func newJournalImportMutation(c config, op Op, opts ...journalimportOption) *JournalImportMutation {
+	m := &JournalImportMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeJournalImport,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withJournalImportID sets the ID field of the mutation.
+func withJournalImportID(id int) journalimportOption {
+	return func(m *JournalImportMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *JournalImport
+		)
+		m.oldValue = func(ctx context.Context) (*JournalImport, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().JournalImport.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withJournalImport sets the old JournalImport of the mutation.
+func withJournalImport(node *JournalImport) journalimportOption {
+	return func(m *JournalImportMutation) {
+		m.oldValue = func(context.Context) (*JournalImport, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m JournalImportMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m JournalImportMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *JournalImportMutation) ID() (id int, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *JournalImportMutation) IDs(ctx context.Context) ([]int, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().JournalImport.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetImportID sets the "import_id" field.
+func (m *JournalImportMutation) SetImportID(s string) {
+	m.import_id = &s
+}
+
+// ImportID returns the value of the "import_id" field in the mutation.
+func (m *JournalImportMutation) ImportID() (r string, exists bool) {
+	v := m.import_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldImportID returns the old "import_id" field's value of the JournalImport entity.
+// If the JournalImport object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *JournalImportMutation) OldImportID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldImportID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldImportID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldImportID: %w", err)
+	}
+	return oldValue.ImportID, nil
+}
+
+// ResetImportID resets all changes to the "import_id" field.
+func (m *JournalImportMutation) ResetImportID() {
+	m.import_id = nil
+}
+
+// SetTeacherID sets the "teacher_id" field.
+func (m *JournalImportMutation) SetTeacherID(i int) {
+	m.teacher_id = &i
+	m.addteacher_id = nil
+}
+
+// TeacherID returns the value of the "teacher_id" field in the mutation.
+func (m *JournalImportMutation) TeacherID() (r int, exists bool) {
+	v := m.teacher_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTeacherID returns the old "teacher_id" field's value of the JournalImport entity.
+// If the JournalImport object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *JournalImportMutation) OldTeacherID(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTeacherID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTeacherID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTeacherID: %w", err)
+	}
+	return oldValue.TeacherID, nil
+}
+
+// AddTeacherID adds i to the "teacher_id" field.
+func (m *JournalImportMutation) AddTeacherID(i int) {
+	if m.addteacher_id != nil {
+		*m.addteacher_id += i
+	} else {
+		m.addteacher_id = &i
+	}
+}
+
+// AddedTeacherID returns the value that was added to the "teacher_id" field in this mutation.
+func (m *JournalImportMutation) AddedTeacherID() (r int, exists bool) {
+	v := m.addteacher_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetTeacherID resets all changes to the "teacher_id" field.
+func (m *JournalImportMutation) ResetTeacherID() {
+	m.teacher_id = nil
+	m.addteacher_id = nil
+}
+
+// SetYear sets the "year" field.
+func (m *JournalImportMutation) SetYear(i int) {
+	m.year = &i
+	m.addyear = nil
+}
+
+// Year returns the value of the "year" field in the mutation.
+func (m *JournalImportMutation) Year() (r int, exists bool) {
+	v := m.year
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldYear returns the old "year" field's value of the JournalImport entity.
+// If the JournalImport object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *JournalImportMutation) OldYear(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldYear is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldYear requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldYear: %w", err)
+	}
+	return oldValue.Year, nil
+}
+
+// AddYear adds i to the "year" field.
+func (m *JournalImportMutation) AddYear(i int) {
+	if m.addyear != nil {
+		*m.addyear += i
+	} else {
+		m.addyear = &i
+	}
+}
+
+// AddedYear returns the value that was added to the "year" field in this mutation.
+func (m *JournalImportMutation) AddedYear() (r int, exists bool) {
+	v := m.addyear
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetYear resets all changes to the "year" field.
+func (m *JournalImportMutation) ResetYear() {
+	m.year = nil
+	m.addyear = nil
+}
+
+// SetMonth sets the "month" field.
+func (m *JournalImportMutation) SetMonth(i int) {
+	m.month = &i
+	m.addmonth = nil
+}
+
+// Month returns the value of the "month" field in the mutation.
+func (m *JournalImportMutation) Month() (r int, exists bool) {
+	v := m.month
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldMonth returns the old "month" field's value of the JournalImport entity.
+// If the JournalImport object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *JournalImportMutation) OldMonth(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldMonth is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldMonth requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldMonth: %w", err)
+	}
+	return oldValue.Month, nil
+}
+
+// AddMonth adds i to the "month" field.
+func (m *JournalImportMutation) AddMonth(i int) {
+	if m.addmonth != nil {
+		*m.addmonth += i
+	} else {
+		m.addmonth = &i
+	}
+}
+
+// AddedMonth returns the value that was added to the "month" field in this mutation.
+func (m *JournalImportMutation) AddedMonth() (r int, exists bool) {
+	v := m.addmonth
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetMonth resets all changes to the "month" field.
+func (m *JournalImportMutation) ResetMonth() {
+	m.month = nil
+	m.addmonth = nil
+}
+
+// SetSourceType sets the "source_type" field.
+func (m *JournalImportMutation) SetSourceType(s string) {
+	m.source_type = &s
+}
+
+// SourceType returns the value of the "source_type" field in the mutation.
+func (m *JournalImportMutation) SourceType() (r string, exists bool) {
+	v := m.source_type
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSourceType returns the old "source_type" field's value of the JournalImport entity.
+// If the JournalImport object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *JournalImportMutation) OldSourceType(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSourceType is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSourceType requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSourceType: %w", err)
+	}
+	return oldValue.SourceType, nil
+}
+
+// ResetSourceType resets all changes to the "source_type" field.
+func (m *JournalImportMutation) ResetSourceType() {
+	m.source_type = nil
+}
+
+// SetSourceFilename sets the "source_filename" field.
+func (m *JournalImportMutation) SetSourceFilename(s string) {
+	m.source_filename = &s
+}
+
+// SourceFilename returns the value of the "source_filename" field in the mutation.
+func (m *JournalImportMutation) SourceFilename() (r string, exists bool) {
+	v := m.source_filename
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSourceFilename returns the old "source_filename" field's value of the JournalImport entity.
+// If the JournalImport object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *JournalImportMutation) OldSourceFilename(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSourceFilename is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSourceFilename requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSourceFilename: %w", err)
+	}
+	return oldValue.SourceFilename, nil
+}
+
+// ResetSourceFilename resets all changes to the "source_filename" field.
+func (m *JournalImportMutation) ResetSourceFilename() {
+	m.source_filename = nil
+}
+
+// SetSourceSha256 sets the "source_sha256" field.
+func (m *JournalImportMutation) SetSourceSha256(s string) {
+	m.source_sha256 = &s
+}
+
+// SourceSha256 returns the value of the "source_sha256" field in the mutation.
+func (m *JournalImportMutation) SourceSha256() (r string, exists bool) {
+	v := m.source_sha256
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSourceSha256 returns the old "source_sha256" field's value of the JournalImport entity.
+// If the JournalImport object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *JournalImportMutation) OldSourceSha256(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSourceSha256 is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSourceSha256 requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSourceSha256: %w", err)
+	}
+	return oldValue.SourceSha256, nil
+}
+
+// ResetSourceSha256 resets all changes to the "source_sha256" field.
+func (m *JournalImportMutation) ResetSourceSha256() {
+	m.source_sha256 = nil
+}
+
+// SetOutcomeHash sets the "outcome_hash" field.
+func (m *JournalImportMutation) SetOutcomeHash(s string) {
+	m.outcome_hash = &s
+}
+
+// OutcomeHash returns the value of the "outcome_hash" field in the mutation.
+func (m *JournalImportMutation) OutcomeHash() (r string, exists bool) {
+	v := m.outcome_hash
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOutcomeHash returns the old "outcome_hash" field's value of the JournalImport entity.
+// If the JournalImport object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *JournalImportMutation) OldOutcomeHash(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOutcomeHash is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOutcomeHash requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOutcomeHash: %w", err)
+	}
+	return oldValue.OutcomeHash, nil
+}
+
+// ResetOutcomeHash resets all changes to the "outcome_hash" field.
+func (m *JournalImportMutation) ResetOutcomeHash() {
+	m.outcome_hash = nil
+}
+
+// SetSnapshotHash sets the "snapshot_hash" field.
+func (m *JournalImportMutation) SetSnapshotHash(s string) {
+	m.snapshot_hash = &s
+}
+
+// SnapshotHash returns the value of the "snapshot_hash" field in the mutation.
+func (m *JournalImportMutation) SnapshotHash() (r string, exists bool) {
+	v := m.snapshot_hash
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSnapshotHash returns the old "snapshot_hash" field's value of the JournalImport entity.
+// If the JournalImport object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *JournalImportMutation) OldSnapshotHash(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSnapshotHash is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSnapshotHash requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSnapshotHash: %w", err)
+	}
+	return oldValue.SnapshotHash, nil
+}
+
+// ResetSnapshotHash resets all changes to the "snapshot_hash" field.
+func (m *JournalImportMutation) ResetSnapshotHash() {
+	m.snapshot_hash = nil
+}
+
+// SetStatus sets the "status" field.
+func (m *JournalImportMutation) SetStatus(j journalimport.Status) {
+	m.status = &j
+}
+
+// Status returns the value of the "status" field in the mutation.
+func (m *JournalImportMutation) Status() (r journalimport.Status, exists bool) {
+	v := m.status
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStatus returns the old "status" field's value of the JournalImport entity.
+// If the JournalImport object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *JournalImportMutation) OldStatus(ctx context.Context) (v journalimport.Status, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStatus is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStatus requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStatus: %w", err)
+	}
+	return oldValue.Status, nil
+}
+
+// ResetStatus resets all changes to the "status" field.
+func (m *JournalImportMutation) ResetStatus() {
+	m.status = nil
+}
+
+// SetPlanJSON sets the "plan_json" field.
+func (m *JournalImportMutation) SetPlanJSON(s string) {
+	m.plan_json = &s
+}
+
+// PlanJSON returns the value of the "plan_json" field in the mutation.
+func (m *JournalImportMutation) PlanJSON() (r string, exists bool) {
+	v := m.plan_json
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPlanJSON returns the old "plan_json" field's value of the JournalImport entity.
+// If the JournalImport object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *JournalImportMutation) OldPlanJSON(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPlanJSON is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPlanJSON requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPlanJSON: %w", err)
+	}
+	return oldValue.PlanJSON, nil
+}
+
+// ResetPlanJSON resets all changes to the "plan_json" field.
+func (m *JournalImportMutation) ResetPlanJSON() {
+	m.plan_json = nil
+}
+
+// SetResultJSON sets the "result_json" field.
+func (m *JournalImportMutation) SetResultJSON(s string) {
+	m.result_json = &s
+}
+
+// ResultJSON returns the value of the "result_json" field in the mutation.
+func (m *JournalImportMutation) ResultJSON() (r string, exists bool) {
+	v := m.result_json
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldResultJSON returns the old "result_json" field's value of the JournalImport entity.
+// If the JournalImport object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *JournalImportMutation) OldResultJSON(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldResultJSON is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldResultJSON requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldResultJSON: %w", err)
+	}
+	return oldValue.ResultJSON, nil
+}
+
+// ResetResultJSON resets all changes to the "result_json" field.
+func (m *JournalImportMutation) ResetResultJSON() {
+	m.result_json = nil
+}
+
+// SetPreparedBy sets the "prepared_by" field.
+func (m *JournalImportMutation) SetPreparedBy(i int) {
+	m.prepared_by = &i
+	m.addprepared_by = nil
+}
+
+// PreparedBy returns the value of the "prepared_by" field in the mutation.
+func (m *JournalImportMutation) PreparedBy() (r int, exists bool) {
+	v := m.prepared_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPreparedBy returns the old "prepared_by" field's value of the JournalImport entity.
+// If the JournalImport object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *JournalImportMutation) OldPreparedBy(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPreparedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPreparedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPreparedBy: %w", err)
+	}
+	return oldValue.PreparedBy, nil
+}
+
+// AddPreparedBy adds i to the "prepared_by" field.
+func (m *JournalImportMutation) AddPreparedBy(i int) {
+	if m.addprepared_by != nil {
+		*m.addprepared_by += i
+	} else {
+		m.addprepared_by = &i
+	}
+}
+
+// AddedPreparedBy returns the value that was added to the "prepared_by" field in this mutation.
+func (m *JournalImportMutation) AddedPreparedBy() (r int, exists bool) {
+	v := m.addprepared_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetPreparedBy resets all changes to the "prepared_by" field.
+func (m *JournalImportMutation) ResetPreparedBy() {
+	m.prepared_by = nil
+	m.addprepared_by = nil
+}
+
+// SetAppliedBy sets the "applied_by" field.
+func (m *JournalImportMutation) SetAppliedBy(i int) {
+	m.applied_by = &i
+	m.addapplied_by = nil
+}
+
+// AppliedBy returns the value of the "applied_by" field in the mutation.
+func (m *JournalImportMutation) AppliedBy() (r int, exists bool) {
+	v := m.applied_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAppliedBy returns the old "applied_by" field's value of the JournalImport entity.
+// If the JournalImport object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *JournalImportMutation) OldAppliedBy(ctx context.Context) (v *int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAppliedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAppliedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAppliedBy: %w", err)
+	}
+	return oldValue.AppliedBy, nil
+}
+
+// AddAppliedBy adds i to the "applied_by" field.
+func (m *JournalImportMutation) AddAppliedBy(i int) {
+	if m.addapplied_by != nil {
+		*m.addapplied_by += i
+	} else {
+		m.addapplied_by = &i
+	}
+}
+
+// AddedAppliedBy returns the value that was added to the "applied_by" field in this mutation.
+func (m *JournalImportMutation) AddedAppliedBy() (r int, exists bool) {
+	v := m.addapplied_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearAppliedBy clears the value of the "applied_by" field.
+func (m *JournalImportMutation) ClearAppliedBy() {
+	m.applied_by = nil
+	m.addapplied_by = nil
+	m.clearedFields[journalimport.FieldAppliedBy] = struct{}{}
+}
+
+// AppliedByCleared returns if the "applied_by" field was cleared in this mutation.
+func (m *JournalImportMutation) AppliedByCleared() bool {
+	_, ok := m.clearedFields[journalimport.FieldAppliedBy]
+	return ok
+}
+
+// ResetAppliedBy resets all changes to the "applied_by" field.
+func (m *JournalImportMutation) ResetAppliedBy() {
+	m.applied_by = nil
+	m.addapplied_by = nil
+	delete(m.clearedFields, journalimport.FieldAppliedBy)
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *JournalImportMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *JournalImportMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the JournalImport entity.
+// If the JournalImport object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *JournalImportMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *JournalImportMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetAppliedAt sets the "applied_at" field.
+func (m *JournalImportMutation) SetAppliedAt(t time.Time) {
+	m.applied_at = &t
+}
+
+// AppliedAt returns the value of the "applied_at" field in the mutation.
+func (m *JournalImportMutation) AppliedAt() (r time.Time, exists bool) {
+	v := m.applied_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAppliedAt returns the old "applied_at" field's value of the JournalImport entity.
+// If the JournalImport object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *JournalImportMutation) OldAppliedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAppliedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAppliedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAppliedAt: %w", err)
+	}
+	return oldValue.AppliedAt, nil
+}
+
+// ClearAppliedAt clears the value of the "applied_at" field.
+func (m *JournalImportMutation) ClearAppliedAt() {
+	m.applied_at = nil
+	m.clearedFields[journalimport.FieldAppliedAt] = struct{}{}
+}
+
+// AppliedAtCleared returns if the "applied_at" field was cleared in this mutation.
+func (m *JournalImportMutation) AppliedAtCleared() bool {
+	_, ok := m.clearedFields[journalimport.FieldAppliedAt]
+	return ok
+}
+
+// ResetAppliedAt resets all changes to the "applied_at" field.
+func (m *JournalImportMutation) ResetAppliedAt() {
+	m.applied_at = nil
+	delete(m.clearedFields, journalimport.FieldAppliedAt)
+}
+
+// Where appends a list predicates to the JournalImportMutation builder.
+func (m *JournalImportMutation) Where(ps ...predicate.JournalImport) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the JournalImportMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *JournalImportMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.JournalImport, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *JournalImportMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *JournalImportMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (JournalImport).
+func (m *JournalImportMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *JournalImportMutation) Fields() []string {
+	fields := make([]string, 0, 16)
+	if m.import_id != nil {
+		fields = append(fields, journalimport.FieldImportID)
+	}
+	if m.teacher_id != nil {
+		fields = append(fields, journalimport.FieldTeacherID)
+	}
+	if m.year != nil {
+		fields = append(fields, journalimport.FieldYear)
+	}
+	if m.month != nil {
+		fields = append(fields, journalimport.FieldMonth)
+	}
+	if m.source_type != nil {
+		fields = append(fields, journalimport.FieldSourceType)
+	}
+	if m.source_filename != nil {
+		fields = append(fields, journalimport.FieldSourceFilename)
+	}
+	if m.source_sha256 != nil {
+		fields = append(fields, journalimport.FieldSourceSha256)
+	}
+	if m.outcome_hash != nil {
+		fields = append(fields, journalimport.FieldOutcomeHash)
+	}
+	if m.snapshot_hash != nil {
+		fields = append(fields, journalimport.FieldSnapshotHash)
+	}
+	if m.status != nil {
+		fields = append(fields, journalimport.FieldStatus)
+	}
+	if m.plan_json != nil {
+		fields = append(fields, journalimport.FieldPlanJSON)
+	}
+	if m.result_json != nil {
+		fields = append(fields, journalimport.FieldResultJSON)
+	}
+	if m.prepared_by != nil {
+		fields = append(fields, journalimport.FieldPreparedBy)
+	}
+	if m.applied_by != nil {
+		fields = append(fields, journalimport.FieldAppliedBy)
+	}
+	if m.created_at != nil {
+		fields = append(fields, journalimport.FieldCreatedAt)
+	}
+	if m.applied_at != nil {
+		fields = append(fields, journalimport.FieldAppliedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *JournalImportMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case journalimport.FieldImportID:
+		return m.ImportID()
+	case journalimport.FieldTeacherID:
+		return m.TeacherID()
+	case journalimport.FieldYear:
+		return m.Year()
+	case journalimport.FieldMonth:
+		return m.Month()
+	case journalimport.FieldSourceType:
+		return m.SourceType()
+	case journalimport.FieldSourceFilename:
+		return m.SourceFilename()
+	case journalimport.FieldSourceSha256:
+		return m.SourceSha256()
+	case journalimport.FieldOutcomeHash:
+		return m.OutcomeHash()
+	case journalimport.FieldSnapshotHash:
+		return m.SnapshotHash()
+	case journalimport.FieldStatus:
+		return m.Status()
+	case journalimport.FieldPlanJSON:
+		return m.PlanJSON()
+	case journalimport.FieldResultJSON:
+		return m.ResultJSON()
+	case journalimport.FieldPreparedBy:
+		return m.PreparedBy()
+	case journalimport.FieldAppliedBy:
+		return m.AppliedBy()
+	case journalimport.FieldCreatedAt:
+		return m.CreatedAt()
+	case journalimport.FieldAppliedAt:
+		return m.AppliedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *JournalImportMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case journalimport.FieldImportID:
+		return m.OldImportID(ctx)
+	case journalimport.FieldTeacherID:
+		return m.OldTeacherID(ctx)
+	case journalimport.FieldYear:
+		return m.OldYear(ctx)
+	case journalimport.FieldMonth:
+		return m.OldMonth(ctx)
+	case journalimport.FieldSourceType:
+		return m.OldSourceType(ctx)
+	case journalimport.FieldSourceFilename:
+		return m.OldSourceFilename(ctx)
+	case journalimport.FieldSourceSha256:
+		return m.OldSourceSha256(ctx)
+	case journalimport.FieldOutcomeHash:
+		return m.OldOutcomeHash(ctx)
+	case journalimport.FieldSnapshotHash:
+		return m.OldSnapshotHash(ctx)
+	case journalimport.FieldStatus:
+		return m.OldStatus(ctx)
+	case journalimport.FieldPlanJSON:
+		return m.OldPlanJSON(ctx)
+	case journalimport.FieldResultJSON:
+		return m.OldResultJSON(ctx)
+	case journalimport.FieldPreparedBy:
+		return m.OldPreparedBy(ctx)
+	case journalimport.FieldAppliedBy:
+		return m.OldAppliedBy(ctx)
+	case journalimport.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case journalimport.FieldAppliedAt:
+		return m.OldAppliedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown JournalImport field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *JournalImportMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case journalimport.FieldImportID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetImportID(v)
+		return nil
+	case journalimport.FieldTeacherID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTeacherID(v)
+		return nil
+	case journalimport.FieldYear:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetYear(v)
+		return nil
+	case journalimport.FieldMonth:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetMonth(v)
+		return nil
+	case journalimport.FieldSourceType:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSourceType(v)
+		return nil
+	case journalimport.FieldSourceFilename:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSourceFilename(v)
+		return nil
+	case journalimport.FieldSourceSha256:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSourceSha256(v)
+		return nil
+	case journalimport.FieldOutcomeHash:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOutcomeHash(v)
+		return nil
+	case journalimport.FieldSnapshotHash:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSnapshotHash(v)
+		return nil
+	case journalimport.FieldStatus:
+		v, ok := value.(journalimport.Status)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStatus(v)
+		return nil
+	case journalimport.FieldPlanJSON:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPlanJSON(v)
+		return nil
+	case journalimport.FieldResultJSON:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetResultJSON(v)
+		return nil
+	case journalimport.FieldPreparedBy:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPreparedBy(v)
+		return nil
+	case journalimport.FieldAppliedBy:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAppliedBy(v)
+		return nil
+	case journalimport.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case journalimport.FieldAppliedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAppliedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown JournalImport field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *JournalImportMutation) AddedFields() []string {
+	var fields []string
+	if m.addteacher_id != nil {
+		fields = append(fields, journalimport.FieldTeacherID)
+	}
+	if m.addyear != nil {
+		fields = append(fields, journalimport.FieldYear)
+	}
+	if m.addmonth != nil {
+		fields = append(fields, journalimport.FieldMonth)
+	}
+	if m.addprepared_by != nil {
+		fields = append(fields, journalimport.FieldPreparedBy)
+	}
+	if m.addapplied_by != nil {
+		fields = append(fields, journalimport.FieldAppliedBy)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *JournalImportMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case journalimport.FieldTeacherID:
+		return m.AddedTeacherID()
+	case journalimport.FieldYear:
+		return m.AddedYear()
+	case journalimport.FieldMonth:
+		return m.AddedMonth()
+	case journalimport.FieldPreparedBy:
+		return m.AddedPreparedBy()
+	case journalimport.FieldAppliedBy:
+		return m.AddedAppliedBy()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *JournalImportMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case journalimport.FieldTeacherID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddTeacherID(v)
+		return nil
+	case journalimport.FieldYear:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddYear(v)
+		return nil
+	case journalimport.FieldMonth:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddMonth(v)
+		return nil
+	case journalimport.FieldPreparedBy:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddPreparedBy(v)
+		return nil
+	case journalimport.FieldAppliedBy:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddAppliedBy(v)
+		return nil
+	}
+	return fmt.Errorf("unknown JournalImport numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *JournalImportMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(journalimport.FieldAppliedBy) {
+		fields = append(fields, journalimport.FieldAppliedBy)
+	}
+	if m.FieldCleared(journalimport.FieldAppliedAt) {
+		fields = append(fields, journalimport.FieldAppliedAt)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *JournalImportMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *JournalImportMutation) ClearField(name string) error {
+	switch name {
+	case journalimport.FieldAppliedBy:
+		m.ClearAppliedBy()
+		return nil
+	case journalimport.FieldAppliedAt:
+		m.ClearAppliedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown JournalImport nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *JournalImportMutation) ResetField(name string) error {
+	switch name {
+	case journalimport.FieldImportID:
+		m.ResetImportID()
+		return nil
+	case journalimport.FieldTeacherID:
+		m.ResetTeacherID()
+		return nil
+	case journalimport.FieldYear:
+		m.ResetYear()
+		return nil
+	case journalimport.FieldMonth:
+		m.ResetMonth()
+		return nil
+	case journalimport.FieldSourceType:
+		m.ResetSourceType()
+		return nil
+	case journalimport.FieldSourceFilename:
+		m.ResetSourceFilename()
+		return nil
+	case journalimport.FieldSourceSha256:
+		m.ResetSourceSha256()
+		return nil
+	case journalimport.FieldOutcomeHash:
+		m.ResetOutcomeHash()
+		return nil
+	case journalimport.FieldSnapshotHash:
+		m.ResetSnapshotHash()
+		return nil
+	case journalimport.FieldStatus:
+		m.ResetStatus()
+		return nil
+	case journalimport.FieldPlanJSON:
+		m.ResetPlanJSON()
+		return nil
+	case journalimport.FieldResultJSON:
+		m.ResetResultJSON()
+		return nil
+	case journalimport.FieldPreparedBy:
+		m.ResetPreparedBy()
+		return nil
+	case journalimport.FieldAppliedBy:
+		m.ResetAppliedBy()
+		return nil
+	case journalimport.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case journalimport.FieldAppliedAt:
+		m.ResetAppliedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown JournalImport field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *JournalImportMutation) AddedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *JournalImportMutation) AddedIDs(name string) []ent.Value {
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *JournalImportMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *JournalImportMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *JournalImportMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *JournalImportMutation) EdgeCleared(name string) bool {
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *JournalImportMutation) ClearEdge(name string) error {
+	return fmt.Errorf("unknown JournalImport unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *JournalImportMutation) ResetEdge(name string) error {
+	return fmt.Errorf("unknown JournalImport edge %s", name)
+}
+
 // PaymentMutation represents an operation that mutates the Payment nodes in the graph.
 type PaymentMutation struct {
 	config
@@ -7979,6 +9331,8 @@ type PaymentMutation struct {
 	clearedstudent     bool
 	invoice            *int
 	clearedinvoice     bool
+	receipt            *int
+	clearedreceipt     bool
 	done               bool
 	oldValue           func(context.Context) (*Payment, error)
 	predicates         []predicate.Payment
@@ -8165,6 +9519,55 @@ func (m *PaymentMutation) InvoiceIDCleared() bool {
 func (m *PaymentMutation) ResetInvoiceID() {
 	m.invoice = nil
 	delete(m.clearedFields, payment.FieldInvoiceID)
+}
+
+// SetReceiptID sets the "receipt_id" field.
+func (m *PaymentMutation) SetReceiptID(i int) {
+	m.receipt = &i
+}
+
+// ReceiptID returns the value of the "receipt_id" field in the mutation.
+func (m *PaymentMutation) ReceiptID() (r int, exists bool) {
+	v := m.receipt
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldReceiptID returns the old "receipt_id" field's value of the Payment entity.
+// If the Payment object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PaymentMutation) OldReceiptID(ctx context.Context) (v *int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldReceiptID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldReceiptID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldReceiptID: %w", err)
+	}
+	return oldValue.ReceiptID, nil
+}
+
+// ClearReceiptID clears the value of the "receipt_id" field.
+func (m *PaymentMutation) ClearReceiptID() {
+	m.receipt = nil
+	m.clearedFields[payment.FieldReceiptID] = struct{}{}
+}
+
+// ReceiptIDCleared returns if the "receipt_id" field was cleared in this mutation.
+func (m *PaymentMutation) ReceiptIDCleared() bool {
+	_, ok := m.clearedFields[payment.FieldReceiptID]
+	return ok
+}
+
+// ResetReceiptID resets all changes to the "receipt_id" field.
+func (m *PaymentMutation) ResetReceiptID() {
+	m.receipt = nil
+	delete(m.clearedFields, payment.FieldReceiptID)
 }
 
 // SetPaidAt sets the "paid_at" field.
@@ -8549,6 +9952,33 @@ func (m *PaymentMutation) ResetInvoice() {
 	m.clearedinvoice = false
 }
 
+// ClearReceipt clears the "receipt" edge to the PaymentReceipt entity.
+func (m *PaymentMutation) ClearReceipt() {
+	m.clearedreceipt = true
+	m.clearedFields[payment.FieldReceiptID] = struct{}{}
+}
+
+// ReceiptCleared reports if the "receipt" edge to the PaymentReceipt entity was cleared.
+func (m *PaymentMutation) ReceiptCleared() bool {
+	return m.ReceiptIDCleared() || m.clearedreceipt
+}
+
+// ReceiptIDs returns the "receipt" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ReceiptID instead. It exists only for internal usage by the builders.
+func (m *PaymentMutation) ReceiptIDs() (ids []int) {
+	if id := m.receipt; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetReceipt resets all changes to the "receipt" edge.
+func (m *PaymentMutation) ResetReceipt() {
+	m.receipt = nil
+	m.clearedreceipt = false
+}
+
 // Where appends a list predicates to the PaymentMutation builder.
 func (m *PaymentMutation) Where(ps ...predicate.Payment) {
 	m.predicates = append(m.predicates, ps...)
@@ -8583,12 +10013,15 @@ func (m *PaymentMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *PaymentMutation) Fields() []string {
-	fields := make([]string, 0, 10)
+	fields := make([]string, 0, 11)
 	if m.student != nil {
 		fields = append(fields, payment.FieldStudentID)
 	}
 	if m.invoice != nil {
 		fields = append(fields, payment.FieldInvoiceID)
+	}
+	if m.receipt != nil {
+		fields = append(fields, payment.FieldReceiptID)
 	}
 	if m.paid_at != nil {
 		fields = append(fields, payment.FieldPaidAt)
@@ -8626,6 +10059,8 @@ func (m *PaymentMutation) Field(name string) (ent.Value, bool) {
 		return m.StudentID()
 	case payment.FieldInvoiceID:
 		return m.InvoiceID()
+	case payment.FieldReceiptID:
+		return m.ReceiptID()
 	case payment.FieldPaidAt:
 		return m.PaidAt()
 	case payment.FieldLegacyAmount:
@@ -8655,6 +10090,8 @@ func (m *PaymentMutation) OldField(ctx context.Context, name string) (ent.Value,
 		return m.OldStudentID(ctx)
 	case payment.FieldInvoiceID:
 		return m.OldInvoiceID(ctx)
+	case payment.FieldReceiptID:
+		return m.OldReceiptID(ctx)
 	case payment.FieldPaidAt:
 		return m.OldPaidAt(ctx)
 	case payment.FieldLegacyAmount:
@@ -8693,6 +10130,13 @@ func (m *PaymentMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetInvoiceID(v)
+		return nil
+	case payment.FieldReceiptID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetReceiptID(v)
 		return nil
 	case payment.FieldPaidAt:
 		v, ok := value.(time.Time)
@@ -8810,6 +10254,9 @@ func (m *PaymentMutation) ClearedFields() []string {
 	if m.FieldCleared(payment.FieldInvoiceID) {
 		fields = append(fields, payment.FieldInvoiceID)
 	}
+	if m.FieldCleared(payment.FieldReceiptID) {
+		fields = append(fields, payment.FieldReceiptID)
+	}
 	return fields
 }
 
@@ -8827,6 +10274,9 @@ func (m *PaymentMutation) ClearField(name string) error {
 	case payment.FieldInvoiceID:
 		m.ClearInvoiceID()
 		return nil
+	case payment.FieldReceiptID:
+		m.ClearReceiptID()
+		return nil
 	}
 	return fmt.Errorf("unknown Payment nullable field %s", name)
 }
@@ -8840,6 +10290,9 @@ func (m *PaymentMutation) ResetField(name string) error {
 		return nil
 	case payment.FieldInvoiceID:
 		m.ResetInvoiceID()
+		return nil
+	case payment.FieldReceiptID:
+		m.ResetReceiptID()
 		return nil
 	case payment.FieldPaidAt:
 		m.ResetPaidAt()
@@ -8871,12 +10324,15 @@ func (m *PaymentMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *PaymentMutation) AddedEdges() []string {
-	edges := make([]string, 0, 2)
+	edges := make([]string, 0, 3)
 	if m.student != nil {
 		edges = append(edges, payment.EdgeStudent)
 	}
 	if m.invoice != nil {
 		edges = append(edges, payment.EdgeInvoice)
+	}
+	if m.receipt != nil {
+		edges = append(edges, payment.EdgeReceipt)
 	}
 	return edges
 }
@@ -8893,13 +10349,17 @@ func (m *PaymentMutation) AddedIDs(name string) []ent.Value {
 		if id := m.invoice; id != nil {
 			return []ent.Value{*id}
 		}
+	case payment.EdgeReceipt:
+		if id := m.receipt; id != nil {
+			return []ent.Value{*id}
+		}
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *PaymentMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 2)
+	edges := make([]string, 0, 3)
 	return edges
 }
 
@@ -8911,12 +10371,15 @@ func (m *PaymentMutation) RemovedIDs(name string) []ent.Value {
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *PaymentMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 2)
+	edges := make([]string, 0, 3)
 	if m.clearedstudent {
 		edges = append(edges, payment.EdgeStudent)
 	}
 	if m.clearedinvoice {
 		edges = append(edges, payment.EdgeInvoice)
+	}
+	if m.clearedreceipt {
+		edges = append(edges, payment.EdgeReceipt)
 	}
 	return edges
 }
@@ -8929,6 +10392,8 @@ func (m *PaymentMutation) EdgeCleared(name string) bool {
 		return m.clearedstudent
 	case payment.EdgeInvoice:
 		return m.clearedinvoice
+	case payment.EdgeReceipt:
+		return m.clearedreceipt
 	}
 	return false
 }
@@ -8943,6 +10408,9 @@ func (m *PaymentMutation) ClearEdge(name string) error {
 	case payment.EdgeInvoice:
 		m.ClearInvoice()
 		return nil
+	case payment.EdgeReceipt:
+		m.ClearReceipt()
+		return nil
 	}
 	return fmt.Errorf("unknown Payment unique edge %s", name)
 }
@@ -8956,6 +10424,9 @@ func (m *PaymentMutation) ResetEdge(name string) error {
 		return nil
 	case payment.EdgeInvoice:
 		m.ResetInvoice()
+		return nil
+	case payment.EdgeReceipt:
+		m.ResetReceipt()
 		return nil
 	}
 	return fmt.Errorf("unknown Payment edge %s", name)
@@ -9537,6 +11008,777 @@ func (m *PaymentOperationMutation) ClearEdge(name string) error {
 // It returns an error if the edge is not defined in the schema.
 func (m *PaymentOperationMutation) ResetEdge(name string) error {
 	return fmt.Errorf("unknown PaymentOperation edge %s", name)
+}
+
+// PaymentReceiptMutation represents an operation that mutates the PaymentReceipt nodes in the graph.
+type PaymentReceiptMutation struct {
+	config
+	op                 Op
+	typ                string
+	id                 *int
+	amount_cents       *int64
+	addamount_cents    *int64
+	paid_at            *time.Time
+	method             *paymentreceipt.Method
+	note               *string
+	created_at         *time.Time
+	clearedFields      map[string]struct{}
+	student            *int
+	clearedstudent     bool
+	allocations        map[int]struct{}
+	removedallocations map[int]struct{}
+	clearedallocations bool
+	done               bool
+	oldValue           func(context.Context) (*PaymentReceipt, error)
+	predicates         []predicate.PaymentReceipt
+}
+
+var _ ent.Mutation = (*PaymentReceiptMutation)(nil)
+
+// paymentreceiptOption allows management of the mutation configuration using functional options.
+type paymentreceiptOption func(*PaymentReceiptMutation)
+
+// newPaymentReceiptMutation creates new mutation for the PaymentReceipt entity.
+func newPaymentReceiptMutation(c config, op Op, opts ...paymentreceiptOption) *PaymentReceiptMutation {
+	m := &PaymentReceiptMutation{
+		config:        c,
+		op:            op,
+		typ:           TypePaymentReceipt,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withPaymentReceiptID sets the ID field of the mutation.
+func withPaymentReceiptID(id int) paymentreceiptOption {
+	return func(m *PaymentReceiptMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *PaymentReceipt
+		)
+		m.oldValue = func(ctx context.Context) (*PaymentReceipt, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().PaymentReceipt.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withPaymentReceipt sets the old PaymentReceipt of the mutation.
+func withPaymentReceipt(node *PaymentReceipt) paymentreceiptOption {
+	return func(m *PaymentReceiptMutation) {
+		m.oldValue = func(context.Context) (*PaymentReceipt, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m PaymentReceiptMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m PaymentReceiptMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *PaymentReceiptMutation) ID() (id int, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *PaymentReceiptMutation) IDs(ctx context.Context) ([]int, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().PaymentReceipt.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetStudentID sets the "student_id" field.
+func (m *PaymentReceiptMutation) SetStudentID(i int) {
+	m.student = &i
+}
+
+// StudentID returns the value of the "student_id" field in the mutation.
+func (m *PaymentReceiptMutation) StudentID() (r int, exists bool) {
+	v := m.student
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStudentID returns the old "student_id" field's value of the PaymentReceipt entity.
+// If the PaymentReceipt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PaymentReceiptMutation) OldStudentID(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStudentID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStudentID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStudentID: %w", err)
+	}
+	return oldValue.StudentID, nil
+}
+
+// ResetStudentID resets all changes to the "student_id" field.
+func (m *PaymentReceiptMutation) ResetStudentID() {
+	m.student = nil
+}
+
+// SetAmountCents sets the "amount_cents" field.
+func (m *PaymentReceiptMutation) SetAmountCents(i int64) {
+	m.amount_cents = &i
+	m.addamount_cents = nil
+}
+
+// AmountCents returns the value of the "amount_cents" field in the mutation.
+func (m *PaymentReceiptMutation) AmountCents() (r int64, exists bool) {
+	v := m.amount_cents
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAmountCents returns the old "amount_cents" field's value of the PaymentReceipt entity.
+// If the PaymentReceipt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PaymentReceiptMutation) OldAmountCents(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAmountCents is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAmountCents requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAmountCents: %w", err)
+	}
+	return oldValue.AmountCents, nil
+}
+
+// AddAmountCents adds i to the "amount_cents" field.
+func (m *PaymentReceiptMutation) AddAmountCents(i int64) {
+	if m.addamount_cents != nil {
+		*m.addamount_cents += i
+	} else {
+		m.addamount_cents = &i
+	}
+}
+
+// AddedAmountCents returns the value that was added to the "amount_cents" field in this mutation.
+func (m *PaymentReceiptMutation) AddedAmountCents() (r int64, exists bool) {
+	v := m.addamount_cents
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetAmountCents resets all changes to the "amount_cents" field.
+func (m *PaymentReceiptMutation) ResetAmountCents() {
+	m.amount_cents = nil
+	m.addamount_cents = nil
+}
+
+// SetPaidAt sets the "paid_at" field.
+func (m *PaymentReceiptMutation) SetPaidAt(t time.Time) {
+	m.paid_at = &t
+}
+
+// PaidAt returns the value of the "paid_at" field in the mutation.
+func (m *PaymentReceiptMutation) PaidAt() (r time.Time, exists bool) {
+	v := m.paid_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPaidAt returns the old "paid_at" field's value of the PaymentReceipt entity.
+// If the PaymentReceipt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PaymentReceiptMutation) OldPaidAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPaidAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPaidAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPaidAt: %w", err)
+	}
+	return oldValue.PaidAt, nil
+}
+
+// ResetPaidAt resets all changes to the "paid_at" field.
+func (m *PaymentReceiptMutation) ResetPaidAt() {
+	m.paid_at = nil
+}
+
+// SetMethod sets the "method" field.
+func (m *PaymentReceiptMutation) SetMethod(pa paymentreceipt.Method) {
+	m.method = &pa
+}
+
+// Method returns the value of the "method" field in the mutation.
+func (m *PaymentReceiptMutation) Method() (r paymentreceipt.Method, exists bool) {
+	v := m.method
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldMethod returns the old "method" field's value of the PaymentReceipt entity.
+// If the PaymentReceipt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PaymentReceiptMutation) OldMethod(ctx context.Context) (v paymentreceipt.Method, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldMethod is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldMethod requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldMethod: %w", err)
+	}
+	return oldValue.Method, nil
+}
+
+// ResetMethod resets all changes to the "method" field.
+func (m *PaymentReceiptMutation) ResetMethod() {
+	m.method = nil
+}
+
+// SetNote sets the "note" field.
+func (m *PaymentReceiptMutation) SetNote(s string) {
+	m.note = &s
+}
+
+// Note returns the value of the "note" field in the mutation.
+func (m *PaymentReceiptMutation) Note() (r string, exists bool) {
+	v := m.note
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldNote returns the old "note" field's value of the PaymentReceipt entity.
+// If the PaymentReceipt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PaymentReceiptMutation) OldNote(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldNote is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldNote requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldNote: %w", err)
+	}
+	return oldValue.Note, nil
+}
+
+// ResetNote resets all changes to the "note" field.
+func (m *PaymentReceiptMutation) ResetNote() {
+	m.note = nil
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *PaymentReceiptMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *PaymentReceiptMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the PaymentReceipt entity.
+// If the PaymentReceipt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PaymentReceiptMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *PaymentReceiptMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// ClearStudent clears the "student" edge to the Student entity.
+func (m *PaymentReceiptMutation) ClearStudent() {
+	m.clearedstudent = true
+	m.clearedFields[paymentreceipt.FieldStudentID] = struct{}{}
+}
+
+// StudentCleared reports if the "student" edge to the Student entity was cleared.
+func (m *PaymentReceiptMutation) StudentCleared() bool {
+	return m.clearedstudent
+}
+
+// StudentIDs returns the "student" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// StudentID instead. It exists only for internal usage by the builders.
+func (m *PaymentReceiptMutation) StudentIDs() (ids []int) {
+	if id := m.student; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetStudent resets all changes to the "student" edge.
+func (m *PaymentReceiptMutation) ResetStudent() {
+	m.student = nil
+	m.clearedstudent = false
+}
+
+// AddAllocationIDs adds the "allocations" edge to the Payment entity by ids.
+func (m *PaymentReceiptMutation) AddAllocationIDs(ids ...int) {
+	if m.allocations == nil {
+		m.allocations = make(map[int]struct{})
+	}
+	for i := range ids {
+		m.allocations[ids[i]] = struct{}{}
+	}
+}
+
+// ClearAllocations clears the "allocations" edge to the Payment entity.
+func (m *PaymentReceiptMutation) ClearAllocations() {
+	m.clearedallocations = true
+}
+
+// AllocationsCleared reports if the "allocations" edge to the Payment entity was cleared.
+func (m *PaymentReceiptMutation) AllocationsCleared() bool {
+	return m.clearedallocations
+}
+
+// RemoveAllocationIDs removes the "allocations" edge to the Payment entity by IDs.
+func (m *PaymentReceiptMutation) RemoveAllocationIDs(ids ...int) {
+	if m.removedallocations == nil {
+		m.removedallocations = make(map[int]struct{})
+	}
+	for i := range ids {
+		delete(m.allocations, ids[i])
+		m.removedallocations[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedAllocations returns the removed IDs of the "allocations" edge to the Payment entity.
+func (m *PaymentReceiptMutation) RemovedAllocationsIDs() (ids []int) {
+	for id := range m.removedallocations {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// AllocationsIDs returns the "allocations" edge IDs in the mutation.
+func (m *PaymentReceiptMutation) AllocationsIDs() (ids []int) {
+	for id := range m.allocations {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetAllocations resets all changes to the "allocations" edge.
+func (m *PaymentReceiptMutation) ResetAllocations() {
+	m.allocations = nil
+	m.clearedallocations = false
+	m.removedallocations = nil
+}
+
+// Where appends a list predicates to the PaymentReceiptMutation builder.
+func (m *PaymentReceiptMutation) Where(ps ...predicate.PaymentReceipt) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the PaymentReceiptMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *PaymentReceiptMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.PaymentReceipt, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *PaymentReceiptMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *PaymentReceiptMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (PaymentReceipt).
+func (m *PaymentReceiptMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *PaymentReceiptMutation) Fields() []string {
+	fields := make([]string, 0, 6)
+	if m.student != nil {
+		fields = append(fields, paymentreceipt.FieldStudentID)
+	}
+	if m.amount_cents != nil {
+		fields = append(fields, paymentreceipt.FieldAmountCents)
+	}
+	if m.paid_at != nil {
+		fields = append(fields, paymentreceipt.FieldPaidAt)
+	}
+	if m.method != nil {
+		fields = append(fields, paymentreceipt.FieldMethod)
+	}
+	if m.note != nil {
+		fields = append(fields, paymentreceipt.FieldNote)
+	}
+	if m.created_at != nil {
+		fields = append(fields, paymentreceipt.FieldCreatedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *PaymentReceiptMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case paymentreceipt.FieldStudentID:
+		return m.StudentID()
+	case paymentreceipt.FieldAmountCents:
+		return m.AmountCents()
+	case paymentreceipt.FieldPaidAt:
+		return m.PaidAt()
+	case paymentreceipt.FieldMethod:
+		return m.Method()
+	case paymentreceipt.FieldNote:
+		return m.Note()
+	case paymentreceipt.FieldCreatedAt:
+		return m.CreatedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *PaymentReceiptMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case paymentreceipt.FieldStudentID:
+		return m.OldStudentID(ctx)
+	case paymentreceipt.FieldAmountCents:
+		return m.OldAmountCents(ctx)
+	case paymentreceipt.FieldPaidAt:
+		return m.OldPaidAt(ctx)
+	case paymentreceipt.FieldMethod:
+		return m.OldMethod(ctx)
+	case paymentreceipt.FieldNote:
+		return m.OldNote(ctx)
+	case paymentreceipt.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown PaymentReceipt field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *PaymentReceiptMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case paymentreceipt.FieldStudentID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStudentID(v)
+		return nil
+	case paymentreceipt.FieldAmountCents:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAmountCents(v)
+		return nil
+	case paymentreceipt.FieldPaidAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPaidAt(v)
+		return nil
+	case paymentreceipt.FieldMethod:
+		v, ok := value.(paymentreceipt.Method)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetMethod(v)
+		return nil
+	case paymentreceipt.FieldNote:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetNote(v)
+		return nil
+	case paymentreceipt.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown PaymentReceipt field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *PaymentReceiptMutation) AddedFields() []string {
+	var fields []string
+	if m.addamount_cents != nil {
+		fields = append(fields, paymentreceipt.FieldAmountCents)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *PaymentReceiptMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case paymentreceipt.FieldAmountCents:
+		return m.AddedAmountCents()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *PaymentReceiptMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case paymentreceipt.FieldAmountCents:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddAmountCents(v)
+		return nil
+	}
+	return fmt.Errorf("unknown PaymentReceipt numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *PaymentReceiptMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *PaymentReceiptMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *PaymentReceiptMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown PaymentReceipt nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *PaymentReceiptMutation) ResetField(name string) error {
+	switch name {
+	case paymentreceipt.FieldStudentID:
+		m.ResetStudentID()
+		return nil
+	case paymentreceipt.FieldAmountCents:
+		m.ResetAmountCents()
+		return nil
+	case paymentreceipt.FieldPaidAt:
+		m.ResetPaidAt()
+		return nil
+	case paymentreceipt.FieldMethod:
+		m.ResetMethod()
+		return nil
+	case paymentreceipt.FieldNote:
+		m.ResetNote()
+		return nil
+	case paymentreceipt.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown PaymentReceipt field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *PaymentReceiptMutation) AddedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.student != nil {
+		edges = append(edges, paymentreceipt.EdgeStudent)
+	}
+	if m.allocations != nil {
+		edges = append(edges, paymentreceipt.EdgeAllocations)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *PaymentReceiptMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case paymentreceipt.EdgeStudent:
+		if id := m.student; id != nil {
+			return []ent.Value{*id}
+		}
+	case paymentreceipt.EdgeAllocations:
+		ids := make([]ent.Value, 0, len(m.allocations))
+		for id := range m.allocations {
+			ids = append(ids, id)
+		}
+		return ids
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *PaymentReceiptMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.removedallocations != nil {
+		edges = append(edges, paymentreceipt.EdgeAllocations)
+	}
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *PaymentReceiptMutation) RemovedIDs(name string) []ent.Value {
+	switch name {
+	case paymentreceipt.EdgeAllocations:
+		ids := make([]ent.Value, 0, len(m.removedallocations))
+		for id := range m.removedallocations {
+			ids = append(ids, id)
+		}
+		return ids
+	}
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *PaymentReceiptMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.clearedstudent {
+		edges = append(edges, paymentreceipt.EdgeStudent)
+	}
+	if m.clearedallocations {
+		edges = append(edges, paymentreceipt.EdgeAllocations)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *PaymentReceiptMutation) EdgeCleared(name string) bool {
+	switch name {
+	case paymentreceipt.EdgeStudent:
+		return m.clearedstudent
+	case paymentreceipt.EdgeAllocations:
+		return m.clearedallocations
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *PaymentReceiptMutation) ClearEdge(name string) error {
+	switch name {
+	case paymentreceipt.EdgeStudent:
+		m.ClearStudent()
+		return nil
+	}
+	return fmt.Errorf("unknown PaymentReceipt unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *PaymentReceiptMutation) ResetEdge(name string) error {
+	switch name {
+	case paymentreceipt.EdgeStudent:
+		m.ResetStudent()
+		return nil
+	case paymentreceipt.EdgeAllocations:
+		m.ResetAllocations()
+		return nil
+	}
+	return fmt.Errorf("unknown PaymentReceipt edge %s", name)
 }
 
 // ReleaseNoticeViewMutation represents an operation that mutates the ReleaseNoticeView nodes in the graph.
@@ -12314,18 +14556,20 @@ func (m *StudentMutation) ResetEdge(name string) error {
 // TeacherMutation represents an operation that mutates the Teacher nodes in the graph.
 type TeacherMutation struct {
 	config
-	op             Op
-	typ            string
-	id             *int
-	full_name      *string
-	is_active      *bool
-	clearedFields  map[string]struct{}
-	courses        map[int]struct{}
-	removedcourses map[int]struct{}
-	clearedcourses bool
-	done           bool
-	oldValue       func(context.Context) (*Teacher, error)
-	predicates     []predicate.Teacher
+	op                   Op
+	typ                  string
+	id                   *int
+	full_name            *string
+	is_active            *bool
+	hourly_rate_cents    *int64
+	addhourly_rate_cents *int64
+	clearedFields        map[string]struct{}
+	courses              map[int]struct{}
+	removedcourses       map[int]struct{}
+	clearedcourses       bool
+	done                 bool
+	oldValue             func(context.Context) (*Teacher, error)
+	predicates           []predicate.Teacher
 }
 
 var _ ent.Mutation = (*TeacherMutation)(nil)
@@ -12498,6 +14742,62 @@ func (m *TeacherMutation) ResetIsActive() {
 	m.is_active = nil
 }
 
+// SetHourlyRateCents sets the "hourly_rate_cents" field.
+func (m *TeacherMutation) SetHourlyRateCents(i int64) {
+	m.hourly_rate_cents = &i
+	m.addhourly_rate_cents = nil
+}
+
+// HourlyRateCents returns the value of the "hourly_rate_cents" field in the mutation.
+func (m *TeacherMutation) HourlyRateCents() (r int64, exists bool) {
+	v := m.hourly_rate_cents
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldHourlyRateCents returns the old "hourly_rate_cents" field's value of the Teacher entity.
+// If the Teacher object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TeacherMutation) OldHourlyRateCents(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldHourlyRateCents is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldHourlyRateCents requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldHourlyRateCents: %w", err)
+	}
+	return oldValue.HourlyRateCents, nil
+}
+
+// AddHourlyRateCents adds i to the "hourly_rate_cents" field.
+func (m *TeacherMutation) AddHourlyRateCents(i int64) {
+	if m.addhourly_rate_cents != nil {
+		*m.addhourly_rate_cents += i
+	} else {
+		m.addhourly_rate_cents = &i
+	}
+}
+
+// AddedHourlyRateCents returns the value that was added to the "hourly_rate_cents" field in this mutation.
+func (m *TeacherMutation) AddedHourlyRateCents() (r int64, exists bool) {
+	v := m.addhourly_rate_cents
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetHourlyRateCents resets all changes to the "hourly_rate_cents" field.
+func (m *TeacherMutation) ResetHourlyRateCents() {
+	m.hourly_rate_cents = nil
+	m.addhourly_rate_cents = nil
+}
+
 // AddCourseIDs adds the "courses" edge to the Course entity by ids.
 func (m *TeacherMutation) AddCourseIDs(ids ...int) {
 	if m.courses == nil {
@@ -12586,12 +14886,15 @@ func (m *TeacherMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *TeacherMutation) Fields() []string {
-	fields := make([]string, 0, 2)
+	fields := make([]string, 0, 3)
 	if m.full_name != nil {
 		fields = append(fields, teacher.FieldFullName)
 	}
 	if m.is_active != nil {
 		fields = append(fields, teacher.FieldIsActive)
+	}
+	if m.hourly_rate_cents != nil {
+		fields = append(fields, teacher.FieldHourlyRateCents)
 	}
 	return fields
 }
@@ -12605,6 +14908,8 @@ func (m *TeacherMutation) Field(name string) (ent.Value, bool) {
 		return m.FullName()
 	case teacher.FieldIsActive:
 		return m.IsActive()
+	case teacher.FieldHourlyRateCents:
+		return m.HourlyRateCents()
 	}
 	return nil, false
 }
@@ -12618,6 +14923,8 @@ func (m *TeacherMutation) OldField(ctx context.Context, name string) (ent.Value,
 		return m.OldFullName(ctx)
 	case teacher.FieldIsActive:
 		return m.OldIsActive(ctx)
+	case teacher.FieldHourlyRateCents:
+		return m.OldHourlyRateCents(ctx)
 	}
 	return nil, fmt.Errorf("unknown Teacher field %s", name)
 }
@@ -12641,6 +14948,13 @@ func (m *TeacherMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetIsActive(v)
 		return nil
+	case teacher.FieldHourlyRateCents:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetHourlyRateCents(v)
+		return nil
 	}
 	return fmt.Errorf("unknown Teacher field %s", name)
 }
@@ -12648,13 +14962,21 @@ func (m *TeacherMutation) SetField(name string, value ent.Value) error {
 // AddedFields returns all numeric fields that were incremented/decremented during
 // this mutation.
 func (m *TeacherMutation) AddedFields() []string {
-	return nil
+	var fields []string
+	if m.addhourly_rate_cents != nil {
+		fields = append(fields, teacher.FieldHourlyRateCents)
+	}
+	return fields
 }
 
 // AddedField returns the numeric value that was incremented/decremented on a field
 // with the given name. The second boolean return value indicates that this field
 // was not set, or was not defined in the schema.
 func (m *TeacherMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case teacher.FieldHourlyRateCents:
+		return m.AddedHourlyRateCents()
+	}
 	return nil, false
 }
 
@@ -12663,6 +14985,13 @@ func (m *TeacherMutation) AddedField(name string) (ent.Value, bool) {
 // type.
 func (m *TeacherMutation) AddField(name string, value ent.Value) error {
 	switch name {
+	case teacher.FieldHourlyRateCents:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddHourlyRateCents(v)
+		return nil
 	}
 	return fmt.Errorf("unknown Teacher numeric field %s", name)
 }
@@ -12695,6 +15024,9 @@ func (m *TeacherMutation) ResetField(name string) error {
 		return nil
 	case teacher.FieldIsActive:
 		m.ResetIsActive()
+		return nil
+	case teacher.FieldHourlyRateCents:
+		m.ResetHourlyRateCents()
 		return nil
 	}
 	return fmt.Errorf("unknown Teacher field %s", name)
@@ -12782,6 +15114,1529 @@ func (m *TeacherMutation) ResetEdge(name string) error {
 		return nil
 	}
 	return fmt.Errorf("unknown Teacher edge %s", name)
+}
+
+// TeacherMonthHoursMutation represents an operation that mutates the TeacherMonthHours nodes in the graph.
+type TeacherMonthHoursMutation struct {
+	config
+	op                     Op
+	typ                    string
+	id                     *int
+	version                *int
+	addversion             *int
+	teacher_id             *int
+	addteacher_id          *int
+	year                   *int
+	addyear                *int
+	month                  *int
+	addmonth               *int
+	status                 *teachermonthhours.Status
+	group_quarters         *int64
+	addgroup_quarters      *int64
+	individual_quarters    *int64
+	addindividual_quarters *int64
+	total_quarters         *int64
+	addtotal_quarters      *int64
+	hourly_rate_cents      *int64
+	addhourly_rate_cents   *int64
+	compensation_cents     *int64
+	addcompensation_cents  *int64
+	source_ids_json        *string
+	available_ids_json     *string
+	decisions_json         *string
+	course_totals_json     *string
+	snapshot_hash          *string
+	confirmed_at           *time.Time
+	confirmed_by           *int
+	addconfirmed_by        *int
+	clearedFields          map[string]struct{}
+	done                   bool
+	oldValue               func(context.Context) (*TeacherMonthHours, error)
+	predicates             []predicate.TeacherMonthHours
+}
+
+var _ ent.Mutation = (*TeacherMonthHoursMutation)(nil)
+
+// teachermonthhoursOption allows management of the mutation configuration using functional options.
+type teachermonthhoursOption func(*TeacherMonthHoursMutation)
+
+// newTeacherMonthHoursMutation creates new mutation for the TeacherMonthHours entity.
+func newTeacherMonthHoursMutation(c config, op Op, opts ...teachermonthhoursOption) *TeacherMonthHoursMutation {
+	m := &TeacherMonthHoursMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeTeacherMonthHours,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withTeacherMonthHoursID sets the ID field of the mutation.
+func withTeacherMonthHoursID(id int) teachermonthhoursOption {
+	return func(m *TeacherMonthHoursMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *TeacherMonthHours
+		)
+		m.oldValue = func(ctx context.Context) (*TeacherMonthHours, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().TeacherMonthHours.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withTeacherMonthHours sets the old TeacherMonthHours of the mutation.
+func withTeacherMonthHours(node *TeacherMonthHours) teachermonthhoursOption {
+	return func(m *TeacherMonthHoursMutation) {
+		m.oldValue = func(context.Context) (*TeacherMonthHours, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m TeacherMonthHoursMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m TeacherMonthHoursMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *TeacherMonthHoursMutation) ID() (id int, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *TeacherMonthHoursMutation) IDs(ctx context.Context) ([]int, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().TeacherMonthHours.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetVersion sets the "version" field.
+func (m *TeacherMonthHoursMutation) SetVersion(i int) {
+	m.version = &i
+	m.addversion = nil
+}
+
+// Version returns the value of the "version" field in the mutation.
+func (m *TeacherMonthHoursMutation) Version() (r int, exists bool) {
+	v := m.version
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldVersion returns the old "version" field's value of the TeacherMonthHours entity.
+// If the TeacherMonthHours object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TeacherMonthHoursMutation) OldVersion(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldVersion is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldVersion requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldVersion: %w", err)
+	}
+	return oldValue.Version, nil
+}
+
+// AddVersion adds i to the "version" field.
+func (m *TeacherMonthHoursMutation) AddVersion(i int) {
+	if m.addversion != nil {
+		*m.addversion += i
+	} else {
+		m.addversion = &i
+	}
+}
+
+// AddedVersion returns the value that was added to the "version" field in this mutation.
+func (m *TeacherMonthHoursMutation) AddedVersion() (r int, exists bool) {
+	v := m.addversion
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetVersion resets all changes to the "version" field.
+func (m *TeacherMonthHoursMutation) ResetVersion() {
+	m.version = nil
+	m.addversion = nil
+}
+
+// SetTeacherID sets the "teacher_id" field.
+func (m *TeacherMonthHoursMutation) SetTeacherID(i int) {
+	m.teacher_id = &i
+	m.addteacher_id = nil
+}
+
+// TeacherID returns the value of the "teacher_id" field in the mutation.
+func (m *TeacherMonthHoursMutation) TeacherID() (r int, exists bool) {
+	v := m.teacher_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTeacherID returns the old "teacher_id" field's value of the TeacherMonthHours entity.
+// If the TeacherMonthHours object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TeacherMonthHoursMutation) OldTeacherID(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTeacherID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTeacherID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTeacherID: %w", err)
+	}
+	return oldValue.TeacherID, nil
+}
+
+// AddTeacherID adds i to the "teacher_id" field.
+func (m *TeacherMonthHoursMutation) AddTeacherID(i int) {
+	if m.addteacher_id != nil {
+		*m.addteacher_id += i
+	} else {
+		m.addteacher_id = &i
+	}
+}
+
+// AddedTeacherID returns the value that was added to the "teacher_id" field in this mutation.
+func (m *TeacherMonthHoursMutation) AddedTeacherID() (r int, exists bool) {
+	v := m.addteacher_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetTeacherID resets all changes to the "teacher_id" field.
+func (m *TeacherMonthHoursMutation) ResetTeacherID() {
+	m.teacher_id = nil
+	m.addteacher_id = nil
+}
+
+// SetYear sets the "year" field.
+func (m *TeacherMonthHoursMutation) SetYear(i int) {
+	m.year = &i
+	m.addyear = nil
+}
+
+// Year returns the value of the "year" field in the mutation.
+func (m *TeacherMonthHoursMutation) Year() (r int, exists bool) {
+	v := m.year
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldYear returns the old "year" field's value of the TeacherMonthHours entity.
+// If the TeacherMonthHours object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TeacherMonthHoursMutation) OldYear(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldYear is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldYear requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldYear: %w", err)
+	}
+	return oldValue.Year, nil
+}
+
+// AddYear adds i to the "year" field.
+func (m *TeacherMonthHoursMutation) AddYear(i int) {
+	if m.addyear != nil {
+		*m.addyear += i
+	} else {
+		m.addyear = &i
+	}
+}
+
+// AddedYear returns the value that was added to the "year" field in this mutation.
+func (m *TeacherMonthHoursMutation) AddedYear() (r int, exists bool) {
+	v := m.addyear
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetYear resets all changes to the "year" field.
+func (m *TeacherMonthHoursMutation) ResetYear() {
+	m.year = nil
+	m.addyear = nil
+}
+
+// SetMonth sets the "month" field.
+func (m *TeacherMonthHoursMutation) SetMonth(i int) {
+	m.month = &i
+	m.addmonth = nil
+}
+
+// Month returns the value of the "month" field in the mutation.
+func (m *TeacherMonthHoursMutation) Month() (r int, exists bool) {
+	v := m.month
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldMonth returns the old "month" field's value of the TeacherMonthHours entity.
+// If the TeacherMonthHours object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TeacherMonthHoursMutation) OldMonth(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldMonth is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldMonth requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldMonth: %w", err)
+	}
+	return oldValue.Month, nil
+}
+
+// AddMonth adds i to the "month" field.
+func (m *TeacherMonthHoursMutation) AddMonth(i int) {
+	if m.addmonth != nil {
+		*m.addmonth += i
+	} else {
+		m.addmonth = &i
+	}
+}
+
+// AddedMonth returns the value that was added to the "month" field in this mutation.
+func (m *TeacherMonthHoursMutation) AddedMonth() (r int, exists bool) {
+	v := m.addmonth
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetMonth resets all changes to the "month" field.
+func (m *TeacherMonthHoursMutation) ResetMonth() {
+	m.month = nil
+	m.addmonth = nil
+}
+
+// SetStatus sets the "status" field.
+func (m *TeacherMonthHoursMutation) SetStatus(t teachermonthhours.Status) {
+	m.status = &t
+}
+
+// Status returns the value of the "status" field in the mutation.
+func (m *TeacherMonthHoursMutation) Status() (r teachermonthhours.Status, exists bool) {
+	v := m.status
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStatus returns the old "status" field's value of the TeacherMonthHours entity.
+// If the TeacherMonthHours object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TeacherMonthHoursMutation) OldStatus(ctx context.Context) (v teachermonthhours.Status, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStatus is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStatus requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStatus: %w", err)
+	}
+	return oldValue.Status, nil
+}
+
+// ResetStatus resets all changes to the "status" field.
+func (m *TeacherMonthHoursMutation) ResetStatus() {
+	m.status = nil
+}
+
+// SetGroupQuarters sets the "group_quarters" field.
+func (m *TeacherMonthHoursMutation) SetGroupQuarters(i int64) {
+	m.group_quarters = &i
+	m.addgroup_quarters = nil
+}
+
+// GroupQuarters returns the value of the "group_quarters" field in the mutation.
+func (m *TeacherMonthHoursMutation) GroupQuarters() (r int64, exists bool) {
+	v := m.group_quarters
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldGroupQuarters returns the old "group_quarters" field's value of the TeacherMonthHours entity.
+// If the TeacherMonthHours object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TeacherMonthHoursMutation) OldGroupQuarters(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldGroupQuarters is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldGroupQuarters requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldGroupQuarters: %w", err)
+	}
+	return oldValue.GroupQuarters, nil
+}
+
+// AddGroupQuarters adds i to the "group_quarters" field.
+func (m *TeacherMonthHoursMutation) AddGroupQuarters(i int64) {
+	if m.addgroup_quarters != nil {
+		*m.addgroup_quarters += i
+	} else {
+		m.addgroup_quarters = &i
+	}
+}
+
+// AddedGroupQuarters returns the value that was added to the "group_quarters" field in this mutation.
+func (m *TeacherMonthHoursMutation) AddedGroupQuarters() (r int64, exists bool) {
+	v := m.addgroup_quarters
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetGroupQuarters resets all changes to the "group_quarters" field.
+func (m *TeacherMonthHoursMutation) ResetGroupQuarters() {
+	m.group_quarters = nil
+	m.addgroup_quarters = nil
+}
+
+// SetIndividualQuarters sets the "individual_quarters" field.
+func (m *TeacherMonthHoursMutation) SetIndividualQuarters(i int64) {
+	m.individual_quarters = &i
+	m.addindividual_quarters = nil
+}
+
+// IndividualQuarters returns the value of the "individual_quarters" field in the mutation.
+func (m *TeacherMonthHoursMutation) IndividualQuarters() (r int64, exists bool) {
+	v := m.individual_quarters
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldIndividualQuarters returns the old "individual_quarters" field's value of the TeacherMonthHours entity.
+// If the TeacherMonthHours object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TeacherMonthHoursMutation) OldIndividualQuarters(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldIndividualQuarters is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldIndividualQuarters requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldIndividualQuarters: %w", err)
+	}
+	return oldValue.IndividualQuarters, nil
+}
+
+// AddIndividualQuarters adds i to the "individual_quarters" field.
+func (m *TeacherMonthHoursMutation) AddIndividualQuarters(i int64) {
+	if m.addindividual_quarters != nil {
+		*m.addindividual_quarters += i
+	} else {
+		m.addindividual_quarters = &i
+	}
+}
+
+// AddedIndividualQuarters returns the value that was added to the "individual_quarters" field in this mutation.
+func (m *TeacherMonthHoursMutation) AddedIndividualQuarters() (r int64, exists bool) {
+	v := m.addindividual_quarters
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetIndividualQuarters resets all changes to the "individual_quarters" field.
+func (m *TeacherMonthHoursMutation) ResetIndividualQuarters() {
+	m.individual_quarters = nil
+	m.addindividual_quarters = nil
+}
+
+// SetTotalQuarters sets the "total_quarters" field.
+func (m *TeacherMonthHoursMutation) SetTotalQuarters(i int64) {
+	m.total_quarters = &i
+	m.addtotal_quarters = nil
+}
+
+// TotalQuarters returns the value of the "total_quarters" field in the mutation.
+func (m *TeacherMonthHoursMutation) TotalQuarters() (r int64, exists bool) {
+	v := m.total_quarters
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTotalQuarters returns the old "total_quarters" field's value of the TeacherMonthHours entity.
+// If the TeacherMonthHours object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TeacherMonthHoursMutation) OldTotalQuarters(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTotalQuarters is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTotalQuarters requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTotalQuarters: %w", err)
+	}
+	return oldValue.TotalQuarters, nil
+}
+
+// AddTotalQuarters adds i to the "total_quarters" field.
+func (m *TeacherMonthHoursMutation) AddTotalQuarters(i int64) {
+	if m.addtotal_quarters != nil {
+		*m.addtotal_quarters += i
+	} else {
+		m.addtotal_quarters = &i
+	}
+}
+
+// AddedTotalQuarters returns the value that was added to the "total_quarters" field in this mutation.
+func (m *TeacherMonthHoursMutation) AddedTotalQuarters() (r int64, exists bool) {
+	v := m.addtotal_quarters
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetTotalQuarters resets all changes to the "total_quarters" field.
+func (m *TeacherMonthHoursMutation) ResetTotalQuarters() {
+	m.total_quarters = nil
+	m.addtotal_quarters = nil
+}
+
+// SetHourlyRateCents sets the "hourly_rate_cents" field.
+func (m *TeacherMonthHoursMutation) SetHourlyRateCents(i int64) {
+	m.hourly_rate_cents = &i
+	m.addhourly_rate_cents = nil
+}
+
+// HourlyRateCents returns the value of the "hourly_rate_cents" field in the mutation.
+func (m *TeacherMonthHoursMutation) HourlyRateCents() (r int64, exists bool) {
+	v := m.hourly_rate_cents
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldHourlyRateCents returns the old "hourly_rate_cents" field's value of the TeacherMonthHours entity.
+// If the TeacherMonthHours object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TeacherMonthHoursMutation) OldHourlyRateCents(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldHourlyRateCents is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldHourlyRateCents requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldHourlyRateCents: %w", err)
+	}
+	return oldValue.HourlyRateCents, nil
+}
+
+// AddHourlyRateCents adds i to the "hourly_rate_cents" field.
+func (m *TeacherMonthHoursMutation) AddHourlyRateCents(i int64) {
+	if m.addhourly_rate_cents != nil {
+		*m.addhourly_rate_cents += i
+	} else {
+		m.addhourly_rate_cents = &i
+	}
+}
+
+// AddedHourlyRateCents returns the value that was added to the "hourly_rate_cents" field in this mutation.
+func (m *TeacherMonthHoursMutation) AddedHourlyRateCents() (r int64, exists bool) {
+	v := m.addhourly_rate_cents
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetHourlyRateCents resets all changes to the "hourly_rate_cents" field.
+func (m *TeacherMonthHoursMutation) ResetHourlyRateCents() {
+	m.hourly_rate_cents = nil
+	m.addhourly_rate_cents = nil
+}
+
+// SetCompensationCents sets the "compensation_cents" field.
+func (m *TeacherMonthHoursMutation) SetCompensationCents(i int64) {
+	m.compensation_cents = &i
+	m.addcompensation_cents = nil
+}
+
+// CompensationCents returns the value of the "compensation_cents" field in the mutation.
+func (m *TeacherMonthHoursMutation) CompensationCents() (r int64, exists bool) {
+	v := m.compensation_cents
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCompensationCents returns the old "compensation_cents" field's value of the TeacherMonthHours entity.
+// If the TeacherMonthHours object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TeacherMonthHoursMutation) OldCompensationCents(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCompensationCents is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCompensationCents requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCompensationCents: %w", err)
+	}
+	return oldValue.CompensationCents, nil
+}
+
+// AddCompensationCents adds i to the "compensation_cents" field.
+func (m *TeacherMonthHoursMutation) AddCompensationCents(i int64) {
+	if m.addcompensation_cents != nil {
+		*m.addcompensation_cents += i
+	} else {
+		m.addcompensation_cents = &i
+	}
+}
+
+// AddedCompensationCents returns the value that was added to the "compensation_cents" field in this mutation.
+func (m *TeacherMonthHoursMutation) AddedCompensationCents() (r int64, exists bool) {
+	v := m.addcompensation_cents
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetCompensationCents resets all changes to the "compensation_cents" field.
+func (m *TeacherMonthHoursMutation) ResetCompensationCents() {
+	m.compensation_cents = nil
+	m.addcompensation_cents = nil
+}
+
+// SetSourceIdsJSON sets the "source_ids_json" field.
+func (m *TeacherMonthHoursMutation) SetSourceIdsJSON(s string) {
+	m.source_ids_json = &s
+}
+
+// SourceIdsJSON returns the value of the "source_ids_json" field in the mutation.
+func (m *TeacherMonthHoursMutation) SourceIdsJSON() (r string, exists bool) {
+	v := m.source_ids_json
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSourceIdsJSON returns the old "source_ids_json" field's value of the TeacherMonthHours entity.
+// If the TeacherMonthHours object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TeacherMonthHoursMutation) OldSourceIdsJSON(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSourceIdsJSON is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSourceIdsJSON requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSourceIdsJSON: %w", err)
+	}
+	return oldValue.SourceIdsJSON, nil
+}
+
+// ResetSourceIdsJSON resets all changes to the "source_ids_json" field.
+func (m *TeacherMonthHoursMutation) ResetSourceIdsJSON() {
+	m.source_ids_json = nil
+}
+
+// SetAvailableIdsJSON sets the "available_ids_json" field.
+func (m *TeacherMonthHoursMutation) SetAvailableIdsJSON(s string) {
+	m.available_ids_json = &s
+}
+
+// AvailableIdsJSON returns the value of the "available_ids_json" field in the mutation.
+func (m *TeacherMonthHoursMutation) AvailableIdsJSON() (r string, exists bool) {
+	v := m.available_ids_json
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAvailableIdsJSON returns the old "available_ids_json" field's value of the TeacherMonthHours entity.
+// If the TeacherMonthHours object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TeacherMonthHoursMutation) OldAvailableIdsJSON(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAvailableIdsJSON is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAvailableIdsJSON requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAvailableIdsJSON: %w", err)
+	}
+	return oldValue.AvailableIdsJSON, nil
+}
+
+// ResetAvailableIdsJSON resets all changes to the "available_ids_json" field.
+func (m *TeacherMonthHoursMutation) ResetAvailableIdsJSON() {
+	m.available_ids_json = nil
+}
+
+// SetDecisionsJSON sets the "decisions_json" field.
+func (m *TeacherMonthHoursMutation) SetDecisionsJSON(s string) {
+	m.decisions_json = &s
+}
+
+// DecisionsJSON returns the value of the "decisions_json" field in the mutation.
+func (m *TeacherMonthHoursMutation) DecisionsJSON() (r string, exists bool) {
+	v := m.decisions_json
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDecisionsJSON returns the old "decisions_json" field's value of the TeacherMonthHours entity.
+// If the TeacherMonthHours object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TeacherMonthHoursMutation) OldDecisionsJSON(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDecisionsJSON is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDecisionsJSON requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDecisionsJSON: %w", err)
+	}
+	return oldValue.DecisionsJSON, nil
+}
+
+// ResetDecisionsJSON resets all changes to the "decisions_json" field.
+func (m *TeacherMonthHoursMutation) ResetDecisionsJSON() {
+	m.decisions_json = nil
+}
+
+// SetCourseTotalsJSON sets the "course_totals_json" field.
+func (m *TeacherMonthHoursMutation) SetCourseTotalsJSON(s string) {
+	m.course_totals_json = &s
+}
+
+// CourseTotalsJSON returns the value of the "course_totals_json" field in the mutation.
+func (m *TeacherMonthHoursMutation) CourseTotalsJSON() (r string, exists bool) {
+	v := m.course_totals_json
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCourseTotalsJSON returns the old "course_totals_json" field's value of the TeacherMonthHours entity.
+// If the TeacherMonthHours object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TeacherMonthHoursMutation) OldCourseTotalsJSON(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCourseTotalsJSON is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCourseTotalsJSON requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCourseTotalsJSON: %w", err)
+	}
+	return oldValue.CourseTotalsJSON, nil
+}
+
+// ResetCourseTotalsJSON resets all changes to the "course_totals_json" field.
+func (m *TeacherMonthHoursMutation) ResetCourseTotalsJSON() {
+	m.course_totals_json = nil
+}
+
+// SetSnapshotHash sets the "snapshot_hash" field.
+func (m *TeacherMonthHoursMutation) SetSnapshotHash(s string) {
+	m.snapshot_hash = &s
+}
+
+// SnapshotHash returns the value of the "snapshot_hash" field in the mutation.
+func (m *TeacherMonthHoursMutation) SnapshotHash() (r string, exists bool) {
+	v := m.snapshot_hash
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSnapshotHash returns the old "snapshot_hash" field's value of the TeacherMonthHours entity.
+// If the TeacherMonthHours object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TeacherMonthHoursMutation) OldSnapshotHash(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSnapshotHash is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSnapshotHash requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSnapshotHash: %w", err)
+	}
+	return oldValue.SnapshotHash, nil
+}
+
+// ResetSnapshotHash resets all changes to the "snapshot_hash" field.
+func (m *TeacherMonthHoursMutation) ResetSnapshotHash() {
+	m.snapshot_hash = nil
+}
+
+// SetConfirmedAt sets the "confirmed_at" field.
+func (m *TeacherMonthHoursMutation) SetConfirmedAt(t time.Time) {
+	m.confirmed_at = &t
+}
+
+// ConfirmedAt returns the value of the "confirmed_at" field in the mutation.
+func (m *TeacherMonthHoursMutation) ConfirmedAt() (r time.Time, exists bool) {
+	v := m.confirmed_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldConfirmedAt returns the old "confirmed_at" field's value of the TeacherMonthHours entity.
+// If the TeacherMonthHours object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TeacherMonthHoursMutation) OldConfirmedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldConfirmedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldConfirmedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldConfirmedAt: %w", err)
+	}
+	return oldValue.ConfirmedAt, nil
+}
+
+// ResetConfirmedAt resets all changes to the "confirmed_at" field.
+func (m *TeacherMonthHoursMutation) ResetConfirmedAt() {
+	m.confirmed_at = nil
+}
+
+// SetConfirmedBy sets the "confirmed_by" field.
+func (m *TeacherMonthHoursMutation) SetConfirmedBy(i int) {
+	m.confirmed_by = &i
+	m.addconfirmed_by = nil
+}
+
+// ConfirmedBy returns the value of the "confirmed_by" field in the mutation.
+func (m *TeacherMonthHoursMutation) ConfirmedBy() (r int, exists bool) {
+	v := m.confirmed_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldConfirmedBy returns the old "confirmed_by" field's value of the TeacherMonthHours entity.
+// If the TeacherMonthHours object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *TeacherMonthHoursMutation) OldConfirmedBy(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldConfirmedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldConfirmedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldConfirmedBy: %w", err)
+	}
+	return oldValue.ConfirmedBy, nil
+}
+
+// AddConfirmedBy adds i to the "confirmed_by" field.
+func (m *TeacherMonthHoursMutation) AddConfirmedBy(i int) {
+	if m.addconfirmed_by != nil {
+		*m.addconfirmed_by += i
+	} else {
+		m.addconfirmed_by = &i
+	}
+}
+
+// AddedConfirmedBy returns the value that was added to the "confirmed_by" field in this mutation.
+func (m *TeacherMonthHoursMutation) AddedConfirmedBy() (r int, exists bool) {
+	v := m.addconfirmed_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetConfirmedBy resets all changes to the "confirmed_by" field.
+func (m *TeacherMonthHoursMutation) ResetConfirmedBy() {
+	m.confirmed_by = nil
+	m.addconfirmed_by = nil
+}
+
+// Where appends a list predicates to the TeacherMonthHoursMutation builder.
+func (m *TeacherMonthHoursMutation) Where(ps ...predicate.TeacherMonthHours) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the TeacherMonthHoursMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *TeacherMonthHoursMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.TeacherMonthHours, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *TeacherMonthHoursMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *TeacherMonthHoursMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (TeacherMonthHours).
+func (m *TeacherMonthHoursMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *TeacherMonthHoursMutation) Fields() []string {
+	fields := make([]string, 0, 17)
+	if m.version != nil {
+		fields = append(fields, teachermonthhours.FieldVersion)
+	}
+	if m.teacher_id != nil {
+		fields = append(fields, teachermonthhours.FieldTeacherID)
+	}
+	if m.year != nil {
+		fields = append(fields, teachermonthhours.FieldYear)
+	}
+	if m.month != nil {
+		fields = append(fields, teachermonthhours.FieldMonth)
+	}
+	if m.status != nil {
+		fields = append(fields, teachermonthhours.FieldStatus)
+	}
+	if m.group_quarters != nil {
+		fields = append(fields, teachermonthhours.FieldGroupQuarters)
+	}
+	if m.individual_quarters != nil {
+		fields = append(fields, teachermonthhours.FieldIndividualQuarters)
+	}
+	if m.total_quarters != nil {
+		fields = append(fields, teachermonthhours.FieldTotalQuarters)
+	}
+	if m.hourly_rate_cents != nil {
+		fields = append(fields, teachermonthhours.FieldHourlyRateCents)
+	}
+	if m.compensation_cents != nil {
+		fields = append(fields, teachermonthhours.FieldCompensationCents)
+	}
+	if m.source_ids_json != nil {
+		fields = append(fields, teachermonthhours.FieldSourceIdsJSON)
+	}
+	if m.available_ids_json != nil {
+		fields = append(fields, teachermonthhours.FieldAvailableIdsJSON)
+	}
+	if m.decisions_json != nil {
+		fields = append(fields, teachermonthhours.FieldDecisionsJSON)
+	}
+	if m.course_totals_json != nil {
+		fields = append(fields, teachermonthhours.FieldCourseTotalsJSON)
+	}
+	if m.snapshot_hash != nil {
+		fields = append(fields, teachermonthhours.FieldSnapshotHash)
+	}
+	if m.confirmed_at != nil {
+		fields = append(fields, teachermonthhours.FieldConfirmedAt)
+	}
+	if m.confirmed_by != nil {
+		fields = append(fields, teachermonthhours.FieldConfirmedBy)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *TeacherMonthHoursMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case teachermonthhours.FieldVersion:
+		return m.Version()
+	case teachermonthhours.FieldTeacherID:
+		return m.TeacherID()
+	case teachermonthhours.FieldYear:
+		return m.Year()
+	case teachermonthhours.FieldMonth:
+		return m.Month()
+	case teachermonthhours.FieldStatus:
+		return m.Status()
+	case teachermonthhours.FieldGroupQuarters:
+		return m.GroupQuarters()
+	case teachermonthhours.FieldIndividualQuarters:
+		return m.IndividualQuarters()
+	case teachermonthhours.FieldTotalQuarters:
+		return m.TotalQuarters()
+	case teachermonthhours.FieldHourlyRateCents:
+		return m.HourlyRateCents()
+	case teachermonthhours.FieldCompensationCents:
+		return m.CompensationCents()
+	case teachermonthhours.FieldSourceIdsJSON:
+		return m.SourceIdsJSON()
+	case teachermonthhours.FieldAvailableIdsJSON:
+		return m.AvailableIdsJSON()
+	case teachermonthhours.FieldDecisionsJSON:
+		return m.DecisionsJSON()
+	case teachermonthhours.FieldCourseTotalsJSON:
+		return m.CourseTotalsJSON()
+	case teachermonthhours.FieldSnapshotHash:
+		return m.SnapshotHash()
+	case teachermonthhours.FieldConfirmedAt:
+		return m.ConfirmedAt()
+	case teachermonthhours.FieldConfirmedBy:
+		return m.ConfirmedBy()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *TeacherMonthHoursMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case teachermonthhours.FieldVersion:
+		return m.OldVersion(ctx)
+	case teachermonthhours.FieldTeacherID:
+		return m.OldTeacherID(ctx)
+	case teachermonthhours.FieldYear:
+		return m.OldYear(ctx)
+	case teachermonthhours.FieldMonth:
+		return m.OldMonth(ctx)
+	case teachermonthhours.FieldStatus:
+		return m.OldStatus(ctx)
+	case teachermonthhours.FieldGroupQuarters:
+		return m.OldGroupQuarters(ctx)
+	case teachermonthhours.FieldIndividualQuarters:
+		return m.OldIndividualQuarters(ctx)
+	case teachermonthhours.FieldTotalQuarters:
+		return m.OldTotalQuarters(ctx)
+	case teachermonthhours.FieldHourlyRateCents:
+		return m.OldHourlyRateCents(ctx)
+	case teachermonthhours.FieldCompensationCents:
+		return m.OldCompensationCents(ctx)
+	case teachermonthhours.FieldSourceIdsJSON:
+		return m.OldSourceIdsJSON(ctx)
+	case teachermonthhours.FieldAvailableIdsJSON:
+		return m.OldAvailableIdsJSON(ctx)
+	case teachermonthhours.FieldDecisionsJSON:
+		return m.OldDecisionsJSON(ctx)
+	case teachermonthhours.FieldCourseTotalsJSON:
+		return m.OldCourseTotalsJSON(ctx)
+	case teachermonthhours.FieldSnapshotHash:
+		return m.OldSnapshotHash(ctx)
+	case teachermonthhours.FieldConfirmedAt:
+		return m.OldConfirmedAt(ctx)
+	case teachermonthhours.FieldConfirmedBy:
+		return m.OldConfirmedBy(ctx)
+	}
+	return nil, fmt.Errorf("unknown TeacherMonthHours field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *TeacherMonthHoursMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case teachermonthhours.FieldVersion:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetVersion(v)
+		return nil
+	case teachermonthhours.FieldTeacherID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTeacherID(v)
+		return nil
+	case teachermonthhours.FieldYear:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetYear(v)
+		return nil
+	case teachermonthhours.FieldMonth:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetMonth(v)
+		return nil
+	case teachermonthhours.FieldStatus:
+		v, ok := value.(teachermonthhours.Status)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStatus(v)
+		return nil
+	case teachermonthhours.FieldGroupQuarters:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetGroupQuarters(v)
+		return nil
+	case teachermonthhours.FieldIndividualQuarters:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetIndividualQuarters(v)
+		return nil
+	case teachermonthhours.FieldTotalQuarters:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTotalQuarters(v)
+		return nil
+	case teachermonthhours.FieldHourlyRateCents:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetHourlyRateCents(v)
+		return nil
+	case teachermonthhours.FieldCompensationCents:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCompensationCents(v)
+		return nil
+	case teachermonthhours.FieldSourceIdsJSON:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSourceIdsJSON(v)
+		return nil
+	case teachermonthhours.FieldAvailableIdsJSON:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAvailableIdsJSON(v)
+		return nil
+	case teachermonthhours.FieldDecisionsJSON:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDecisionsJSON(v)
+		return nil
+	case teachermonthhours.FieldCourseTotalsJSON:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCourseTotalsJSON(v)
+		return nil
+	case teachermonthhours.FieldSnapshotHash:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSnapshotHash(v)
+		return nil
+	case teachermonthhours.FieldConfirmedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetConfirmedAt(v)
+		return nil
+	case teachermonthhours.FieldConfirmedBy:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetConfirmedBy(v)
+		return nil
+	}
+	return fmt.Errorf("unknown TeacherMonthHours field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *TeacherMonthHoursMutation) AddedFields() []string {
+	var fields []string
+	if m.addversion != nil {
+		fields = append(fields, teachermonthhours.FieldVersion)
+	}
+	if m.addteacher_id != nil {
+		fields = append(fields, teachermonthhours.FieldTeacherID)
+	}
+	if m.addyear != nil {
+		fields = append(fields, teachermonthhours.FieldYear)
+	}
+	if m.addmonth != nil {
+		fields = append(fields, teachermonthhours.FieldMonth)
+	}
+	if m.addgroup_quarters != nil {
+		fields = append(fields, teachermonthhours.FieldGroupQuarters)
+	}
+	if m.addindividual_quarters != nil {
+		fields = append(fields, teachermonthhours.FieldIndividualQuarters)
+	}
+	if m.addtotal_quarters != nil {
+		fields = append(fields, teachermonthhours.FieldTotalQuarters)
+	}
+	if m.addhourly_rate_cents != nil {
+		fields = append(fields, teachermonthhours.FieldHourlyRateCents)
+	}
+	if m.addcompensation_cents != nil {
+		fields = append(fields, teachermonthhours.FieldCompensationCents)
+	}
+	if m.addconfirmed_by != nil {
+		fields = append(fields, teachermonthhours.FieldConfirmedBy)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *TeacherMonthHoursMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case teachermonthhours.FieldVersion:
+		return m.AddedVersion()
+	case teachermonthhours.FieldTeacherID:
+		return m.AddedTeacherID()
+	case teachermonthhours.FieldYear:
+		return m.AddedYear()
+	case teachermonthhours.FieldMonth:
+		return m.AddedMonth()
+	case teachermonthhours.FieldGroupQuarters:
+		return m.AddedGroupQuarters()
+	case teachermonthhours.FieldIndividualQuarters:
+		return m.AddedIndividualQuarters()
+	case teachermonthhours.FieldTotalQuarters:
+		return m.AddedTotalQuarters()
+	case teachermonthhours.FieldHourlyRateCents:
+		return m.AddedHourlyRateCents()
+	case teachermonthhours.FieldCompensationCents:
+		return m.AddedCompensationCents()
+	case teachermonthhours.FieldConfirmedBy:
+		return m.AddedConfirmedBy()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *TeacherMonthHoursMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case teachermonthhours.FieldVersion:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddVersion(v)
+		return nil
+	case teachermonthhours.FieldTeacherID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddTeacherID(v)
+		return nil
+	case teachermonthhours.FieldYear:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddYear(v)
+		return nil
+	case teachermonthhours.FieldMonth:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddMonth(v)
+		return nil
+	case teachermonthhours.FieldGroupQuarters:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddGroupQuarters(v)
+		return nil
+	case teachermonthhours.FieldIndividualQuarters:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddIndividualQuarters(v)
+		return nil
+	case teachermonthhours.FieldTotalQuarters:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddTotalQuarters(v)
+		return nil
+	case teachermonthhours.FieldHourlyRateCents:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddHourlyRateCents(v)
+		return nil
+	case teachermonthhours.FieldCompensationCents:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddCompensationCents(v)
+		return nil
+	case teachermonthhours.FieldConfirmedBy:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddConfirmedBy(v)
+		return nil
+	}
+	return fmt.Errorf("unknown TeacherMonthHours numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *TeacherMonthHoursMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *TeacherMonthHoursMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *TeacherMonthHoursMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown TeacherMonthHours nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *TeacherMonthHoursMutation) ResetField(name string) error {
+	switch name {
+	case teachermonthhours.FieldVersion:
+		m.ResetVersion()
+		return nil
+	case teachermonthhours.FieldTeacherID:
+		m.ResetTeacherID()
+		return nil
+	case teachermonthhours.FieldYear:
+		m.ResetYear()
+		return nil
+	case teachermonthhours.FieldMonth:
+		m.ResetMonth()
+		return nil
+	case teachermonthhours.FieldStatus:
+		m.ResetStatus()
+		return nil
+	case teachermonthhours.FieldGroupQuarters:
+		m.ResetGroupQuarters()
+		return nil
+	case teachermonthhours.FieldIndividualQuarters:
+		m.ResetIndividualQuarters()
+		return nil
+	case teachermonthhours.FieldTotalQuarters:
+		m.ResetTotalQuarters()
+		return nil
+	case teachermonthhours.FieldHourlyRateCents:
+		m.ResetHourlyRateCents()
+		return nil
+	case teachermonthhours.FieldCompensationCents:
+		m.ResetCompensationCents()
+		return nil
+	case teachermonthhours.FieldSourceIdsJSON:
+		m.ResetSourceIdsJSON()
+		return nil
+	case teachermonthhours.FieldAvailableIdsJSON:
+		m.ResetAvailableIdsJSON()
+		return nil
+	case teachermonthhours.FieldDecisionsJSON:
+		m.ResetDecisionsJSON()
+		return nil
+	case teachermonthhours.FieldCourseTotalsJSON:
+		m.ResetCourseTotalsJSON()
+		return nil
+	case teachermonthhours.FieldSnapshotHash:
+		m.ResetSnapshotHash()
+		return nil
+	case teachermonthhours.FieldConfirmedAt:
+		m.ResetConfirmedAt()
+		return nil
+	case teachermonthhours.FieldConfirmedBy:
+		m.ResetConfirmedBy()
+		return nil
+	}
+	return fmt.Errorf("unknown TeacherMonthHours field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *TeacherMonthHoursMutation) AddedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *TeacherMonthHoursMutation) AddedIDs(name string) []ent.Value {
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *TeacherMonthHoursMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *TeacherMonthHoursMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *TeacherMonthHoursMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *TeacherMonthHoursMutation) EdgeCleared(name string) bool {
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *TeacherMonthHoursMutation) ClearEdge(name string) error {
+	return fmt.Errorf("unknown TeacherMonthHours unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *TeacherMonthHoursMutation) ResetEdge(name string) error {
+	return fmt.Errorf("unknown TeacherMonthHours edge %s", name)
 }
 
 // UserMutation represents an operation that mutates the User nodes in the graph.

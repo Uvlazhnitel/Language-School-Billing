@@ -20,6 +20,8 @@ type Teacher struct {
 	FullName string `json:"full_name,omitempty"`
 	// IsActive holds the value of the "is_active" field.
 	IsActive bool `json:"is_active,omitempty"`
+	// HourlyRateCents holds the value of the "hourly_rate_cents" field.
+	HourlyRateCents int64 `json:"hourly_rate_cents,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the TeacherQuery when eager-loading is set.
 	Edges        TeacherEdges `json:"edges"`
@@ -51,7 +53,7 @@ func (*Teacher) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case teacher.FieldIsActive:
 			values[i] = new(sql.NullBool)
-		case teacher.FieldID:
+		case teacher.FieldID, teacher.FieldHourlyRateCents:
 			values[i] = new(sql.NullInt64)
 		case teacher.FieldFullName:
 			values[i] = new(sql.NullString)
@@ -87,6 +89,12 @@ func (_m *Teacher) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field is_active", values[i])
 			} else if value.Valid {
 				_m.IsActive = value.Bool
+			}
+		case teacher.FieldHourlyRateCents:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field hourly_rate_cents", values[i])
+			} else if value.Valid {
+				_m.HourlyRateCents = value.Int64
 			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
@@ -134,6 +142,9 @@ func (_m *Teacher) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("is_active=")
 	builder.WriteString(fmt.Sprintf("%v", _m.IsActive))
+	builder.WriteString(", ")
+	builder.WriteString("hourly_rate_cents=")
+	builder.WriteString(fmt.Sprintf("%v", _m.HourlyRateCents))
 	builder.WriteByte(')')
 	return builder.String()
 }

@@ -1,5 +1,7 @@
+import { ControlIcon } from "../components/ControlIcon";
 import { useTableSort } from "../hooks/useTableSort";
-import { SortableHeader, TableSortTools } from "../components/SortableHeader";
+import { TableSortTools } from "../components/SortableHeader";
+import { EnrollmentRosterTable } from "../components/EnrollmentRosterTable";
 import { enrollmentSortColumns } from "../lib/tableSortColumns";
 import { useEffect, useState, type Ref, type RefObject } from "react";
 import { EnrollmentFormModal } from "../components/modals/EnrollmentFormModal";
@@ -44,6 +46,7 @@ type EnrollmentsScreenProps = {
   filteredStudents: StudentDTO[];
   selectedStudent?: StudentDTO | null;
   enrollmentStudentLocked: boolean;
+  enrollmentCourseLocked?: boolean;
   enrollmentSaveLabel?: string;
   enrollmentCourseId: number;
   enrollmentMode: "per_lesson" | "subscription";
@@ -118,6 +121,7 @@ export function EnrollmentsScreen({
   filteredStudents,
   selectedStudent,
   enrollmentStudentLocked,
+  enrollmentCourseLocked,
   enrollmentSaveLabel,
   enrollmentCourseId,
   enrollmentMode,
@@ -364,9 +368,7 @@ export function EnrollmentsScreen({
                       aria-expanded={expanded}
                       onClick={() => toggleTeacher(teacher.key)}
                     >
-                      <span className="enrollmentTeacherChevron" aria-hidden="true">
-                        {expanded ? "▾" : "▸"}
-                      </span>
+                      <ControlIcon name="disclosure" className="controlDisclosureIcon" />
                       <span className="enrollmentTeacherTitle">
                         <strong>{teacher.teacherName}</strong>
                         <span>
@@ -380,16 +382,38 @@ export function EnrollmentsScreen({
 
                     {expanded && (
                       <div className="enrollmentTeacherContent">
-                        <div className="enrollmentCourseChips" role="tablist">
-                          {teacher.courses.map((course) => {
+                        <div
+                          className="enrollmentCourseChips"
+                          role="tablist"
+                          aria-label={t("tabs.courses")}
+                          onKeyDown={(event) => {
+                            const keys = ["ArrowLeft", "ArrowRight", "Home", "End"];
+                            if (!keys.includes(event.key)) return;
+                            const tabs = [...event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+                            const current = tabs.findIndex((button) => button === event.target);
+                            if (current < 0) return;
+                            event.preventDefault();
+                            const next = event.key === "Home"
+                              ? 0
+                              : event.key === "End"
+                                ? tabs.length - 1
+                                : (current + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
+                            tabs[next]?.focus();
+                            selectCourse(teacher.key, teacher.courses[next].courseId);
+                          }}
+                        >
+                          {teacher.courses.map((course, index) => {
                             const selected = selectedCourse?.courseId === course.courseId;
                             return (
                               <button
                                 key={course.courseId}
                                 type="button"
                                 role="tab"
+                                id={`enrollment-course-tab-${course.courseId}`}
+                                aria-controls="enrollment-course-panel"
                                 aria-selected={selected}
-                                className={`enrollmentCourseChip ${
+                                tabIndex={selected || (!selectedCourse && index === 0) ? 0 : -1}
+                                className={`controlChoice enrollmentCourseChip ${
                                   selected ? "enrollmentCourseChip--active" : ""
                                 }`}
                                 onClick={() => selectCourse(teacher.key, course.courseId)}
@@ -407,78 +431,20 @@ export function EnrollmentsScreen({
                         </div>
 
                         {selectedCourse && (
-                          <div className="tableWrap enrollmentGroupTableWrap">
-                            <table className="enrollmentCompactTable">
-                              <thead>
-                                <tr>
-                                  <SortableHeader sorting={sorting} column="student" t={t} />
-                                  <SortableHeader sorting={sorting} column="billing" t={t} />
-                                  <SortableHeader
-                                    sorting={sorting}
-                                    column="rate"
-                                    t={t}
-                                    align="right"
-                                  />
-                                  <SortableHeader sorting={sorting} column="materials" t={t} />
-                                  <SortableHeader sorting={sorting} column="note" t={t} />
-                                  <th aria-label={t("field.actions")}></th>
-                                </tr>
-                              </thead>
-                              <tbody>
-                                {sorting
-                                  .rows(selectedCourse.enrollments, (row) => row.id)
-                                  .map((enrollment) => (
-                                    <tr key={enrollment.id}>
-                                      <td>
-                                        <button
-                                          className="linkButton enrollmentStudentLink"
-                                          onClick={() => void onOpenStudent(enrollment.studentId)}
-                                        >
-                                          {enrollment.studentName}
-                                        </button>
-                                      </td>
-                                      <td>{billingModeLabel(enrollment.billingMode)}</td>
-                                      <td className="enrollmentCompactPrice">
-                                        {enrollment.billingMode === "per_lesson"
-                                          ? `€${enrollment.lessonPriceOverride.toFixed(2)}`
-                                          : `€${enrollment.subscriptionLessonPrice.toFixed(2)}`}
-                                      </td>
-                                      <td>
-                                        <span
-                                          className={`enrollmentMaterialsFlag ${
-                                            enrollment.chargeMaterials
-                                              ? "enrollmentMaterialsFlag--charged"
-                                              : ""
-                                          }`}
-                                        >
-                                          {enrollment.chargeMaterials
-                                            ? t("label.yes")
-                                            : t("label.no")}
-                                        </span>
-                                      </td>
-                                      <td>
-                                        <span
-                                          className="enrollmentCompactNote"
-                                          title={enrollment.note}
-                                        >
-                                          {enrollment.note || "—"}
-                                        </span>
-                                      </td>
-                                      <td className="enrollmentCompactActions">
-                                        <button
-                                          type="button"
-                                          className="enrollmentRowAction"
-                                          aria-label={`${t("button.edit")}: ${enrollment.studentName}`}
-                                          title={t("button.edit")}
-                                          onClick={() => onEditEnrollment(enrollment)}
-                                        >
-                                          ...
-                                        </button>
-                                      </td>
-                                    </tr>
-                                  ))}
-                              </tbody>
-                            </table>
+                          <div
+                            className="tableWrap enrollmentGroupTableWrap"
+                            role="tabpanel"
+                            id="enrollment-course-panel"
+                            aria-labelledby={`enrollment-course-tab-${selectedCourse.courseId}`}
+                          >
+                            <EnrollmentRosterTable
+                              enrollments={selectedCourse.enrollments}
+                              sorting={sorting}
+                              billingModeLabel={billingModeLabel}
+                              onOpenStudent={onOpenStudent}
+                              onEditEnrollment={onEditEnrollment}
+                              t={t}
+                            />
                           </div>
                         )}
                       </div>
@@ -499,6 +465,7 @@ export function EnrollmentsScreen({
           filteredStudents={filteredStudents}
           selectedStudent={selectedStudent}
           studentLocked={enrollmentStudentLocked}
+          courseLocked={enrollmentCourseLocked}
           courseId={enrollmentCourseId}
           mode={enrollmentMode}
           chargeMaterials={enrollmentChargeMaterials}

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"langschool/ent/invoice"
 	"langschool/ent/payment"
+	"langschool/ent/paymentreceipt"
 	"langschool/ent/predicate"
 	"langschool/ent/student"
 	"math"
@@ -26,6 +27,7 @@ type PaymentQuery struct {
 	predicates  []predicate.Payment
 	withStudent *StudentQuery
 	withInvoice *InvoiceQuery
+	withReceipt *PaymentReceiptQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -99,6 +101,28 @@ func (_q *PaymentQuery) QueryInvoice() *InvoiceQuery {
 			sqlgraph.From(payment.Table, payment.FieldID, selector),
 			sqlgraph.To(invoice.Table, invoice.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, true, payment.InvoiceTable, payment.InvoiceColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryReceipt chains the current query on the "receipt" edge.
+func (_q *PaymentQuery) QueryReceipt() *PaymentReceiptQuery {
+	query := (&PaymentReceiptClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(payment.Table, payment.FieldID, selector),
+			sqlgraph.To(paymentreceipt.Table, paymentreceipt.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, payment.ReceiptTable, payment.ReceiptColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -300,6 +324,7 @@ func (_q *PaymentQuery) Clone() *PaymentQuery {
 		predicates:  append([]predicate.Payment{}, _q.predicates...),
 		withStudent: _q.withStudent.Clone(),
 		withInvoice: _q.withInvoice.Clone(),
+		withReceipt: _q.withReceipt.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -325,6 +350,17 @@ func (_q *PaymentQuery) WithInvoice(opts ...func(*InvoiceQuery)) *PaymentQuery {
 		opt(query)
 	}
 	_q.withInvoice = query
+	return _q
+}
+
+// WithReceipt tells the query-builder to eager-load the nodes that are connected to
+// the "receipt" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *PaymentQuery) WithReceipt(opts ...func(*PaymentReceiptQuery)) *PaymentQuery {
+	query := (&PaymentReceiptClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withReceipt = query
 	return _q
 }
 
@@ -406,9 +442,10 @@ func (_q *PaymentQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Paym
 	var (
 		nodes       = []*Payment{}
 		_spec       = _q.querySpec()
-		loadedTypes = [2]bool{
+		loadedTypes = [3]bool{
 			_q.withStudent != nil,
 			_q.withInvoice != nil,
+			_q.withReceipt != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -438,6 +475,12 @@ func (_q *PaymentQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Paym
 	if query := _q.withInvoice; query != nil {
 		if err := _q.loadInvoice(ctx, query, nodes, nil,
 			func(n *Payment, e *Invoice) { n.Edges.Invoice = e }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withReceipt; query != nil {
+		if err := _q.loadReceipt(ctx, query, nodes, nil,
+			func(n *Payment, e *PaymentReceipt) { n.Edges.Receipt = e }); err != nil {
 			return nil, err
 		}
 	}
@@ -505,6 +548,38 @@ func (_q *PaymentQuery) loadInvoice(ctx context.Context, query *InvoiceQuery, no
 	}
 	return nil
 }
+func (_q *PaymentQuery) loadReceipt(ctx context.Context, query *PaymentReceiptQuery, nodes []*Payment, init func(*Payment), assign func(*Payment, *PaymentReceipt)) error {
+	ids := make([]int, 0, len(nodes))
+	nodeids := make(map[int][]*Payment)
+	for i := range nodes {
+		if nodes[i].ReceiptID == nil {
+			continue
+		}
+		fk := *nodes[i].ReceiptID
+		if _, ok := nodeids[fk]; !ok {
+			ids = append(ids, fk)
+		}
+		nodeids[fk] = append(nodeids[fk], nodes[i])
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	query.Where(paymentreceipt.IDIn(ids...))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		nodes, ok := nodeids[n.ID]
+		if !ok {
+			return fmt.Errorf(`unexpected foreign-key "receipt_id" returned %v`, n.ID)
+		}
+		for i := range nodes {
+			assign(nodes[i], n)
+		}
+	}
+	return nil
+}
 
 func (_q *PaymentQuery) sqlCount(ctx context.Context) (int, error) {
 	_spec := _q.querySpec()
@@ -536,6 +611,9 @@ func (_q *PaymentQuery) querySpec() *sqlgraph.QuerySpec {
 		}
 		if _q.withInvoice != nil {
 			_spec.Node.AddColumnOnce(payment.FieldInvoiceID)
+		}
+		if _q.withReceipt != nil {
+			_spec.Node.AddColumnOnce(payment.FieldReceiptID)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {

@@ -27,6 +27,15 @@ func (s *Server) handleDashboardRecentPayments(w http.ResponseWriter, r *http.Re
 		writeBadRequest(w, err.Error())
 		return
 	}
+	if r.URL.Query().Get("view") == "receipts" {
+		items, err := s.svc.RecentPaymentReceipts(r.Context(), limit)
+		if err != nil {
+			writeError(w, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, items)
+		return
+	}
 	items, err := s.svc.RecentPayments(r.Context(), limit)
 	if err != nil {
 		writeError(w, err)

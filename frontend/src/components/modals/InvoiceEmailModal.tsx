@@ -1,3 +1,4 @@
+import { AsyncButtonLabel } from "../AsyncButtonLabel";
 import type { TranslateFn } from "../../lib/i18n";
 
 type InvoiceEmailModalProps = {
@@ -63,8 +64,8 @@ export function InvoiceEmailModal({
           <button onClick={onCancel} disabled={sending}>
             {t("button.cancel")}
           </button>
-          <button className="btnPrimary" onClick={onSubmit} disabled={!canSubmit}>
-            {sending ? t("label.loading") : t("button.sendEmail")}
+          <button className="btnPrimary" onClick={onSubmit} disabled={!canSubmit} aria-busy={sending}>
+            <AsyncButtonLabel busy={sending} label={t("button.sendEmail")} busyLabel={t("label.loading")} />
           </button>
         </div>
       </div>

@@ -1,5 +1,7 @@
+import { ControlIcon } from "./ControlIcon";
+import { AsyncButtonLabel } from "./AsyncButtonLabel";
 import { useRef, useState, type KeyboardEvent } from "react";
-import type { BalanceDTO, InvoiceListItem, PaymentDTO } from "../lib/api";
+import type { BalanceDTO, InvoiceListItem, PaymentReceiptDTO } from "../lib/api";
 import { formatOptionalMoney } from "../lib/appUi";
 import { addCalendarMonths, sameCalendarMonth, type CalendarMonth } from "../lib/calendarDate";
 import type { TranslateFn } from "../lib/i18n";
@@ -51,7 +53,7 @@ function StudentMonthNavigation({ period, invoices, months, onChange, t }: Month
           onChange(older);
         }}
       >
-        <span aria-hidden="true">‹</span>
+        <ControlIcon name="back" />
       </button>
       <details
         ref={disclosure}
@@ -69,7 +71,7 @@ function StudentMonthNavigation({ period, invoices, months, onChange, t }: Month
           }}
         >
           {months[period.month - 1]} {period.year}
-          <span aria-hidden="true">⌄</span>
+          <ControlIcon name="down" />
         </summary>
         <div className="studentMonthOptions">
           {sortedInvoices.length > 0 && (
@@ -133,7 +135,7 @@ function StudentMonthNavigation({ period, invoices, months, onChange, t }: Month
           onChange(newer);
         }}
       >
-        <span aria-hidden="true">›</span>
+        <ControlIcon name="disclosure" />
       </button>
     </div>
   );
@@ -142,7 +144,7 @@ function StudentMonthNavigation({ period, invoices, months, onChange, t }: Month
 type StudentInvoiceSectionProps = MonthNavigationProps & {
   invoice: InvoiceListItem | undefined;
   balance: BalanceDTO;
-  payments: PaymentDTO[];
+  payments: PaymentReceiptDTO[];
   openingPayment: boolean;
   formatEUR: (amount: number) => string;
   formatDate: (value: string) => string;
@@ -170,7 +172,10 @@ export function StudentInvoiceSection({
   const payable = invoice && canPayInvoice(invoice.status, invoice.remaining);
   const partiallyPaid = payable && (invoice.paid ?? 0) > 0;
   const linkedPayments = invoice
-    ? payments.filter((payment) => payment.invoiceId === invoice.id)
+    ? payments.flatMap((payment) => {
+        const allocation = payment.allocations.find((item) => item.invoiceId === invoice.id);
+        return allocation ? [{ payment, amount: allocation.amount }] : [];
+      })
     : [];
   const unallocatedCredit = balance.unallocatedCredit ?? 0;
 
@@ -227,9 +232,14 @@ export function StudentInvoiceSection({
               <button
                 className="btnPrimary"
                 disabled={openingPayment}
+                aria-busy={openingPayment}
                 onClick={() => onPayInvoice(invoice.id)}
               >
-                {t(openingPayment ? "label.loading" : "studentFinance.payInvoice")}
+                <AsyncButtonLabel
+                  busy={openingPayment}
+                  label={t("studentFinance.payInvoice")}
+                  busyLabel={t("label.loading")}
+                />
               </button>
             )}
             <button disabled={openingPayment} onClick={() => onOpenInvoice(invoice.id)}>
@@ -245,11 +255,16 @@ export function StudentInvoiceSection({
           <h3>{t("work.linkedPayments")}</h3>
           {linkedPayments.length > 0 ? (
             <ul>
-              {linkedPayments.map((payment) => (
+              {linkedPayments.map(({ payment, amount }) => (
                 <li key={payment.id}>
                   <time dateTime={payment.paidAt}>{formatDate(payment.paidAt)}</time>
                   <span>{paymentMethodLabel(payment.method)}</span>
-                  <strong>{formatEUR(payment.amount)}</strong>
+                  <div className="invoiceReceiptAmount">
+                    <strong>{formatEUR(amount)}</strong>
+                    {amount !== payment.amount && (
+                      <small>{t("paymentReceipt.fromTotal", { amount: formatEUR(payment.amount) })}</small>
+                    )}
+                  </div>
                 </li>
               ))}
             </ul>
@@ -259,7 +274,10 @@ export function StudentInvoiceSection({
         </section>
       )}
       <details className="accountTotals">
-        <summary>{t("work.accountTotals")}</summary>
+        <summary>
+          <ControlIcon name="disclosure" className="controlDisclosureIcon" />
+          {t("work.accountTotals")}
+        </summary>
         <dl className="studentInvoiceAmounts">
           <div>
             <dt>{t("work.invoiced")}</dt>

@@ -1,3 +1,5 @@
+import { AsyncButtonLabel } from "../components/AsyncButtonLabel";
+import { ControlIcon } from "../components/ControlIcon";
 import { useState } from "react";
 import type { InvoiceArchiveResult, InvoiceEmailSettingsDTO, UserDTO } from "../lib/api";
 import { getMonthNames, type TranslateFn, type UiLocale } from "../lib/i18n";
@@ -173,8 +175,13 @@ export function SettingsScreen({
             className="workspaceActionButton workspaceActionButtonPrimary"
             onClick={() => void onCreateBackup()}
             disabled={creatingBackup || !canCreateBackups}
+            aria-busy={creatingBackup}
           >
-            {creatingBackup ? `${t("button.createBackup")}...` : t("button.createBackup")}
+            <AsyncButtonLabel
+              busy={creatingBackup}
+              label={t("button.createBackup")}
+              busyLabel={t("label.loading")}
+            />
           </button>
         </div>
       </section>
@@ -215,6 +222,7 @@ export function SettingsScreen({
                   open={yearGroup.expandedByDefault}
                 >
                   <summary>
+                    <ControlIcon name="disclosure" className="controlDisclosureIcon" />
                     <span>{t("settings.invoiceArchiveYearLabel", { year: yearGroup.year })}</span>
                     <span className="invoiceArchiveCount">
                       {t("settings.invoiceArchiveCount", { count: yearGroup.count })}
@@ -228,6 +236,7 @@ export function SettingsScreen({
                         open={monthGroup.expandedByDefault}
                       >
                         <summary>
+                          <ControlIcon name="disclosure" className="controlDisclosureIcon" />
                           <span>{monthNames[monthGroup.month - 1] ?? String(monthGroup.month)}</span>
                           <span className="invoiceArchiveCount">
                             {t("settings.invoiceArchiveCount", { count: monthGroup.count })}

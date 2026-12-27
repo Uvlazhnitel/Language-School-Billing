@@ -1,3 +1,5 @@
+import { ActionDisclosure } from "./ActionDisclosure";
+import { ControlIcon } from "./ControlIcon";
 import { formatOptionalMoney } from "../lib/appUi";
 import {
   addCalendarMonths,
@@ -9,7 +11,7 @@ import { useState } from "react";
 import type {
   StudentDTO,
   BalanceDTO,
-  PaymentDTO,
+  PaymentReceiptDTO,
   InvoiceListItem,
   EnrollmentDTO,
 } from "../lib/api";
@@ -24,7 +26,7 @@ type Props = {
   balance: BalanceDTO | null;
   enrollments: EnrollmentDTO[];
   invoices: InvoiceListItem[];
-  payments: PaymentDTO[];
+  payments: PaymentReceiptDTO[];
   locale: UiLocale;
   months: string[];
   period: CalendarMonth;
@@ -48,8 +50,8 @@ type Props = {
   onCopyRu: () => void;
   onCopyLv: () => void;
   onOpenInvoice: (id: number) => void;
-  onDeletePayment?: (payment: PaymentDTO) => void;
-  deletingPaymentId: number | null;
+  onDeletePayment?: (payment: PaymentReceiptDTO) => void;
+  deletingPaymentId: string | null;
   onEndEnrollment: (enrollment: EnrollmentDTO) => void;
   onEditEnrollment: (enrollment: EnrollmentDTO) => void;
   onUpdateEnrollmentPrice: (enrollment: EnrollmentDTO, price: number) => Promise<boolean>;
@@ -79,7 +81,8 @@ export function StudentDetailPanel(props: Props) {
   return (
     <article className="studentRecord">
       <button className="backLink" onClick={props.onBack}>
-        ‹ {props.backLabel}
+        <ControlIcon name="back" />
+        {props.backLabel}
       </button>
       <div className="recordHeading">
         <div>
@@ -104,23 +107,23 @@ export function StudentDetailPanel(props: Props) {
               {t("button.addToCourse")}
             </button>
           )}
-          <details className="overflowActions">
-            <summary aria-label={t("work.more")}>•••</summary>
-            <div>
-              {balance && balance.debt > 0 && (
-                <>
-                  <button onClick={props.onCopyRu}>{t("button.copyRu")}</button>
-                  <button onClick={props.onCopyLv}>{t("button.copyLv")}</button>
-                </>
-              )}
-              <button onClick={props.onToggleActive}>
-                {t(student.isActive ? "button.deactivate" : "button.activate")}
+          <ActionDisclosure label={t("work.more")}>
+            {balance && balance.debt > 0 && (
+              <>
+                <button onClick={props.onCopyRu}>{t("button.copyRu")}</button>
+                <button onClick={props.onCopyLv}>{t("button.copyLv")}</button>
+              </>
+            )}
+            <button onClick={props.onToggleActive}>
+              {t(student.isActive ? "button.deactivate" : "button.activate")}
+            </button>
+            {!student.isActive && props.onDeleteStudent && (
+              <button className="controlDangerMenu" onClick={props.onDeleteStudent}>
+                <ControlIcon name="delete" />
+                {t("button.delete")}
               </button>
-              {!student.isActive && props.onDeleteStudent && (
-                <button onClick={props.onDeleteStudent}>{t("button.delete")}</button>
-              )}
-            </div>
-          </details>
+            )}
+          </ActionDisclosure>
         </div>
       </div>
       {props.loading ? (

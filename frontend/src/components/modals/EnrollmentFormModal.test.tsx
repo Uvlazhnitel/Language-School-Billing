@@ -73,6 +73,13 @@ describe("EnrollmentFormModal", () => {
     expect(markup).toContain('disabled=""');
     expect(markup).toContain('value="Anna Student"');
     expect(markup).toContain("Save and go to attendance");
-    expect(markup).not.toContain("Search by name, phone or email");
+    expect(markup).not.toContain(baseProps.t("msg.searchPlaceholderStudent"));
+  });
+
+  it("keeps the roster's course fixed when adding a student", () => {
+    const markup = renderToStaticMarkup(<EnrollmentFormModal {...baseProps} courseLocked />);
+    expect(markup).toMatch(/<select[^>]+disabled=""/);
+    expect(markup).toMatch(/<option value="4" selected="">Evening Group/);
+    expect(markup).toContain(baseProps.t("msg.searchPlaceholderStudent"));
   });
 });

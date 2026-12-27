@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { httpTransport } from "./httpTransport";
-import { AuthRequiredError, AuthorizationError } from "./shared";
+import { ApiRequestError, AuthRequiredError, AuthorizationError } from "./shared";
 
 function jsonResponse(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -16,6 +16,124 @@ describe("httpTransport", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.unstubAllEnvs();
+  });
+
+  it("posts the journal as authenticated multipart data with the browser-generated boundary", async () => {
+    const file = new File(["test"], "journal.xlsx");
+    const signal = new AbortController().signal;
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
+      jsonResponse({ teacherId: 7, year: 2026, month: 9, blocks: [] })
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    await httpTransport.previewJournalImport(file, 7, 2026, 9, signal);
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe("/api/attendance/import/preview");
+    expect(init).toMatchObject({ method: "POST", credentials: "include", signal });
+    expect(new Headers(init?.headers).has("Content-Type")).toBe(false);
+    expect(init?.body).toBeInstanceOf(FormData);
+    const form = init?.body as FormData;
+    expect(form.get("teacherId")).toBe("7");
+    expect(form.get("year")).toBe("2026");
+    expect(form.get("month")).toBe("9");
+    expect((form.get("file") as File).name).toBe("journal.xlsx");
+  });
+
+  it("sends stateless rematch decisions and minimal search payloads through the authenticated transport", async () => {
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => jsonResponse({ blocks: [], candidates: [], total: 0 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const preview = { teacherId: 7, year: 2026, month: 9, sourceFilename: "journal.xlsx", blocks: [], warnings: [], summary: { blockCount: 0, groupBlocks: 0, individualBlocks: 0, studentRows: 0, studentHours: 0, teacherHours: 0, provisional: false } };
+    const decisions = { blocks: [{ sourceSheet: "example", sourceStartRow: 1, courseId: 0, students: [{ sourceRow: 2, studentId: 4 }] }], acknowledgedWarnings: [] };
+    const signal = new AbortController().signal;
+    await httpTransport.rematchJournalImport(preview, decisions, signal);
+    await httpTransport.searchJournalStudents(7, "example", 25, signal);
+    const [rematch, search] = fetchMock.mock.calls;
+    expect(rematch[0]).toBe("/api/attendance/import/rematch");
+    expect(rematch[1]).toMatchObject({ credentials: "include", method: "POST", signal });
+    expect(JSON.parse(rematch[1]?.body as string)).toEqual({ preview, decisions });
+    expect(search[0]).toBe("/api/attendance/import/students/search");
+    expect(JSON.parse(search[1]?.body as string)).toEqual({ teacherId: 7, query: "example", offset: 25 });
+    expect(new Headers(search[1]?.headers).get("Content-Type")).toBe("application/json");
+  });
+
+  it("prepares the original file and reviewed identities, and applies the durable plan with explicit confirmation", async () => {
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => jsonResponse({ importId: "plan" }));
+    vi.stubGlobal("fetch", fetchMock);
+    const review = { sourceFingerprint: "digest", decisions: { blocks: [], acknowledgedWarnings: [] }, expectedMatches: [], reviewedSnapshot: "snapshot" };
+    await httpTransport.prepareJournalImport(new File(["test"], "journal.xlsx"), 7, 2026, 9, review);
+    await httpTransport.applyJournalImport("plan", true);
+    const [prepare, apply] = fetchMock.mock.calls;
+    expect(prepare[0]).toBe("/api/attendance/import/prepare");
+    expect(prepare[1]).toMatchObject({ credentials: "include", method: "POST" });
+    const form = prepare[1]?.body as FormData;
+    expect(JSON.parse(form.get("review") as string)).toEqual(review);
+    expect((form.get("file") as File).name).toBe("journal.xlsx");
+    expect(apply[0]).toBe("/api/attendance/import/plan/apply");
+    expect(JSON.parse(apply[1]?.body as string)).toEqual({ confirmed: true });
+    vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({ error: "stale", code: "staleReview" }, 409)));
+    await expect(httpTransport.applyJournalImport("plan", true)).rejects.toMatchObject({ code: "staleReview", status: 409 });
+  });
+
+  it("uses ordered image upload and trusted photo revisions for rematch and prepare", async () => {
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => jsonResponse({ id: "recognition" }));
+    vi.stubGlobal("fetch", fetchMock);
+    const one = new File(["1"], "one.png");
+    const two = new File(["2"], "two.jpg");
+    await httpTransport.recognizeJournalPhotos([one, two], 7, 2026, 9);
+    const form = fetchMock.mock.calls[0][1]?.body as FormData;
+    expect(form.getAll("images").map((image) => (image as File).name)).toEqual(["one.png", "two.jpg"]);
+    expect(fetchMock.mock.calls[0][0]).toBe("/api/attendance/import/recognize");
+    expect(new Headers(fetchMock.mock.calls[0][1]?.headers).has("Content-Type")).toBe(false);
+    const decisions = { blocks: [], acknowledgedWarnings: [] };
+    const review = { sourceFingerprint: "digest", decisions, expectedMatches: [] };
+    await httpTransport.rematchJournalPhotos("recognition", 4, decisions);
+    await httpTransport.prepareJournalPhotos("recognition", 4, review);
+    expect(fetchMock.mock.calls[1][0]).toBe("/api/attendance/import/photos/recognition/rematch");
+    expect(JSON.parse(fetchMock.mock.calls[1][1]?.body as string)).toEqual({ revision: 4, decisions });
+    expect(fetchMock.mock.calls[2][0]).toBe("/api/attendance/import/photos/recognition/prepare");
+    expect(JSON.parse(fetchMock.mock.calls[2][1]?.body as string)).toEqual({ revision: 4, review });
+  });
+
+  it("reads import history with filters and an encoded import identifier", async () => {
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => jsonResponse({ items: [] }));
+    vi.stubGlobal("fetch", fetchMock);
+    const signal = new AbortController().signal;
+    await httpTransport.listJournalHistory({ year: 2026, month: 9, teacherId: 7, status: "applied", sourceType: "photo", offset: 30 }, signal);
+    await httpTransport.getJournalHistory("legacy id", signal);
+    const [list, detail] = fetchMock.mock.calls;
+    expect(list[0]).toBe("/api/attendance/imports?year=2026&month=9&teacherId=7&status=applied&sourceType=photo&offset=30");
+    expect(detail[0]).toBe("/api/attendance/imports/legacy%20id");
+    for (const [, init] of [list, detail]) {
+      expect(init).toMatchObject({ credentials: "include", signal });
+      expect(init?.method).toBeUndefined();
+      expect(init?.body).toBeUndefined();
+    }
+  });
+
+  it("reviews and confirms teacher hours using server-issued snapshots and explicit confirmation", async () => {
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => jsonResponse({}));
+    vi.stubGlobal("fetch", fetchMock);
+    const review = { sourceIds: ["import-1"], decisions: [{ id: "evidence", action: "include" as const, reason: "Billing-only exclusion" }] };
+    await httpTransport.listTeacherHours(2026, 9);
+    await httpTransport.reviewTeacherHours(7, 2026, 9, review);
+    await httpTransport.confirmTeacherHours(7, 2026, 9, review, "snapshot");
+    await httpTransport.reopenTeacherHours(7, 2026, 9, 3);
+    await httpTransport.updateTeacherRate(7, 1500, 1250);
+    const calls = fetchMock.mock.calls;
+    expect(calls.map(([url]) => url)).toEqual([
+      "/api/teacher-hours?year=2026&month=9", "/api/teacher-hours/7/review?year=2026&month=9",
+      "/api/teacher-hours/7/confirm?year=2026&month=9", "/api/teacher-hours/7/reopen?year=2026&month=9", "/api/teacher-hours/7/rate",
+    ]);
+    expect(calls.every(([, init]) => init?.credentials === "include")).toBe(true);
+    expect(JSON.parse(calls[2][1]?.body as string)).toEqual({ review, snapshotToken: "snapshot", confirmed: true });
+    expect(JSON.parse(calls[3][1]?.body as string)).toEqual({ version: 3, confirmed: true });
+    expect(JSON.parse(calls[4][1]?.body as string)).toEqual({ hourlyRateCents: 1500, expectedRateCents: 1250 });
+  });
+
+  it("preserves coded journal errors for localized display", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({ error: "invalid workbook", code: "invalidWorkbook" }, 400)));
+    const request = httpTransport.previewJournalImport(new File(["test"], "journal.xlsx"), 7, 2026, 9);
+    await expect(request).rejects.toBeInstanceOf(ApiRequestError);
+    await expect(request).rejects.toMatchObject({ code: "invalidWorkbook" });
   });
 
   it("bootstraps using same-origin api by default", async () => {

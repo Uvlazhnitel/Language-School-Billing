@@ -64,6 +64,11 @@ func IsActive(v bool) predicate.Teacher {
 	return predicate.Teacher(sql.FieldEQ(FieldIsActive, v))
 }
 
+// HourlyRateCents applies equality check predicate on the "hourly_rate_cents" field. It's identical to HourlyRateCentsEQ.
+func HourlyRateCents(v int64) predicate.Teacher {
+	return predicate.Teacher(sql.FieldEQ(FieldHourlyRateCents, v))
+}
+
 // FullNameEQ applies the EQ predicate on the "full_name" field.
 func FullNameEQ(v string) predicate.Teacher {
 	return predicate.Teacher(sql.FieldEQ(FieldFullName, v))
@@ -137,6 +142,46 @@ func IsActiveEQ(v bool) predicate.Teacher {
 // IsActiveNEQ applies the NEQ predicate on the "is_active" field.
 func IsActiveNEQ(v bool) predicate.Teacher {
 	return predicate.Teacher(sql.FieldNEQ(FieldIsActive, v))
+}
+
+// HourlyRateCentsEQ applies the EQ predicate on the "hourly_rate_cents" field.
+func HourlyRateCentsEQ(v int64) predicate.Teacher {
+	return predicate.Teacher(sql.FieldEQ(FieldHourlyRateCents, v))
+}
+
+// HourlyRateCentsNEQ applies the NEQ predicate on the "hourly_rate_cents" field.
+func HourlyRateCentsNEQ(v int64) predicate.Teacher {
+	return predicate.Teacher(sql.FieldNEQ(FieldHourlyRateCents, v))
+}
+
+// HourlyRateCentsIn applies the In predicate on the "hourly_rate_cents" field.
+func HourlyRateCentsIn(vs ...int64) predicate.Teacher {
+	return predicate.Teacher(sql.FieldIn(FieldHourlyRateCents, vs...))
+}
+
+// HourlyRateCentsNotIn applies the NotIn predicate on the "hourly_rate_cents" field.
+func HourlyRateCentsNotIn(vs ...int64) predicate.Teacher {
+	return predicate.Teacher(sql.FieldNotIn(FieldHourlyRateCents, vs...))
+}
+
+// HourlyRateCentsGT applies the GT predicate on the "hourly_rate_cents" field.
+func HourlyRateCentsGT(v int64) predicate.Teacher {
+	return predicate.Teacher(sql.FieldGT(FieldHourlyRateCents, v))
+}
+
+// HourlyRateCentsGTE applies the GTE predicate on the "hourly_rate_cents" field.
+func HourlyRateCentsGTE(v int64) predicate.Teacher {
+	return predicate.Teacher(sql.FieldGTE(FieldHourlyRateCents, v))
+}
+
+// HourlyRateCentsLT applies the LT predicate on the "hourly_rate_cents" field.
+func HourlyRateCentsLT(v int64) predicate.Teacher {
+	return predicate.Teacher(sql.FieldLT(FieldHourlyRateCents, v))
+}
+
+// HourlyRateCentsLTE applies the LTE predicate on the "hourly_rate_cents" field.
+func HourlyRateCentsLTE(v int64) predicate.Teacher {
+	return predicate.Teacher(sql.FieldLTE(FieldHourlyRateCents, v))
 }
 
 // HasCourses applies the HasEdge predicate on the "courses" edge.

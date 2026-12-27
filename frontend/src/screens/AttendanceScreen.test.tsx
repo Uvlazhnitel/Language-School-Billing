@@ -6,7 +6,7 @@ import { AttendanceEditor } from "../lib/attendanceEditor";
 import { attendanceRow } from "../lib/attendanceFixture";
 import { createTranslator } from "../lib/i18n";
 import type { Row } from "../lib/attendance";
-function render(rows: Row[]) {
+function render(rows: Row[], canPreviewJournalImport = false) {
   const editor = new AttendanceEditor(2026, 9, vi.fn(), () => "Invalid");
   editor.snapshot = { rows, entries: {}, loading: false };
   const meta = { id: "attendance", label: "Attendance", title: "Attendance", eyebrow: "Tracking" };
@@ -31,6 +31,7 @@ function render(rows: Row[]) {
       <AttendanceScreen
         editor={editor}
         snapshot={editor.snapshot}
+        canPreviewJournalImport={canPreviewJournalImport}
         phones={new Map()}
         onRefresh={vi.fn()}
         onOpenInvoices={vi.fn()}
@@ -72,6 +73,12 @@ describe("attendance in AppShell", () => {
     expect(markup).toContain("Invoice paid");
     expect(markup).toContain("1.25");
     expect(markup).not.toContain('aria-label="Lessons · Anna"');
+  });
+  it("shows journal import only for an authorized session", () => {
+    expect(render([], true)).toContain("Import journal");
+    expect(render([], true)).toContain("Import history");
+    expect(render([])).not.toContain("Import journal");
+    expect(render([])).not.toContain("Import history");
   });
   it("renders an empty month", () => {
     expect(render([])).toContain("No enrollments for this month");

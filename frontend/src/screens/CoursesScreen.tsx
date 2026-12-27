@@ -11,6 +11,8 @@ import {
 import { CourseCatalog } from "../components/CourseCatalog";
 import { EmptyState } from "../components/EmptyState";
 import { FilterToolbar } from "../components/FilterToolbar";
+import { CourseRosterPanel } from "../components/CourseRosterPanel";
+import type { EnrollmentDTO } from "../lib/enrollments";
 
 type CoursesScreenProps = {
   loading: boolean;
@@ -33,7 +35,12 @@ type CoursesScreenProps = {
   ) => void;
   onClearFilters: () => void;
   onAddCourse: () => void;
-  onRoster?: (course: CourseDTO) => void;
+  rosterVisible: boolean;
+  rosterRevision: number;
+  billingModeLabel: (mode: string) => string;
+  onOpenRosterStudent: (studentId: number) => void | Promise<void>;
+  onAddEnrollment: (course: CourseDTO) => void;
+  onEditEnrollment: (enrollment: EnrollmentDTO) => void;
   onEditCourse: (course: CourseDTO) => void;
   onDeleteCourse: (courseId: number) => void | Promise<void>;
   courseModalOpen: boolean;
@@ -82,7 +89,12 @@ export function CoursesScreen({
   onPricingFilterChange,
   onClearFilters,
   onAddCourse,
-  onRoster,
+  rosterVisible,
+  rosterRevision,
+  billingModeLabel,
+  onOpenRosterStudent,
+  onAddEnrollment,
+  onEditEnrollment,
   onEditCourse,
   onDeleteCourse,
   courseModalOpen,
@@ -147,6 +159,7 @@ export function CoursesScreen({
         filters={
           <>
             <select
+              aria-label={t("field.type")}
               value={typeFilter}
               onChange={(e) => onTypeFilterChange(e.target.value as "" | "group" | "individual")}
             >
@@ -154,7 +167,11 @@ export function CoursesScreen({
               <option value="group">{courseTypeLabel("group")}</option>
               <option value="individual">{courseTypeLabel("individual")}</option>
             </select>
-            <select value={teacherFilter} onChange={(e) => onTeacherFilterChange(e.target.value)}>
+            <select
+              aria-label={t("field.teacher")}
+              value={teacherFilter}
+              onChange={(e) => onTeacherFilterChange(e.target.value)}
+            >
               <option value="all">{t("filter.allTeachers")}</option>
               <option value="none">{t("filter.withoutTeacher")}</option>
               {teacherOptions.map((option) => (
@@ -164,6 +181,7 @@ export function CoursesScreen({
               ))}
             </select>
             <select
+              aria-label={t("field.price")}
               value={pricingFilter}
               onChange={(e) =>
                 onPricingFilterChange(
@@ -211,7 +229,20 @@ export function CoursesScreen({
         )
       ) : (
         <CourseCatalog
-          onRoster={onRoster}
+          renderRoster={(course, onClose) => (
+            <CourseRosterPanel
+              courseId={course.id}
+              revision={rosterRevision}
+              visible={rosterVisible}
+              billingModeLabel={billingModeLabel}
+              formatEUR={formatEUR}
+              onOpenStudent={onOpenRosterStudent}
+              onAdd={() => onAddEnrollment(course)}
+              onEditEnrollment={onEditEnrollment}
+              onClose={onClose}
+              t={t}
+            />
+          )}
           groups={groups}
           openKey={resolved.openKey}
           onToggle={(key) =>

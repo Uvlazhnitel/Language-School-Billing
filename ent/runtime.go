@@ -10,13 +10,16 @@ import (
 	"langschool/ent/enrollment"
 	"langschool/ent/invoice"
 	"langschool/ent/invoiceline"
+	"langschool/ent/journalimport"
 	"langschool/ent/payment"
 	"langschool/ent/paymentoperation"
+	"langschool/ent/paymentreceipt"
 	"langschool/ent/releasenoticeview"
 	"langschool/ent/schema"
 	"langschool/ent/settings"
 	"langschool/ent/student"
 	"langschool/ent/teacher"
+	"langschool/ent/teachermonthhours"
 	"langschool/ent/user"
 	"langschool/ent/websession"
 	"time"
@@ -177,30 +180,68 @@ func init() {
 	invoicelineDescAmountCents := invoicelineFields[7].Descriptor()
 	// invoiceline.DefaultAmountCents holds the default value on creation for the amount_cents field.
 	invoiceline.DefaultAmountCents = invoicelineDescAmountCents.Default.(int64)
+	journalimportFields := schema.JournalImport{}.Fields()
+	_ = journalimportFields
+	// journalimportDescImportID is the schema descriptor for import_id field.
+	journalimportDescImportID := journalimportFields[0].Descriptor()
+	// journalimport.ImportIDValidator is a validator for the "import_id" field. It is called by the builders before save.
+	journalimport.ImportIDValidator = journalimportDescImportID.Validators[0].(func(string) error)
+	// journalimportDescTeacherID is the schema descriptor for teacher_id field.
+	journalimportDescTeacherID := journalimportFields[1].Descriptor()
+	// journalimport.TeacherIDValidator is a validator for the "teacher_id" field. It is called by the builders before save.
+	journalimport.TeacherIDValidator = journalimportDescTeacherID.Validators[0].(func(int) error)
+	// journalimportDescSourceType is the schema descriptor for source_type field.
+	journalimportDescSourceType := journalimportFields[4].Descriptor()
+	// journalimport.DefaultSourceType holds the default value on creation for the source_type field.
+	journalimport.DefaultSourceType = journalimportDescSourceType.Default.(string)
+	// journalimportDescSourceSha256 is the schema descriptor for source_sha256 field.
+	journalimportDescSourceSha256 := journalimportFields[6].Descriptor()
+	// journalimport.SourceSha256Validator is a validator for the "source_sha256" field. It is called by the builders before save.
+	journalimport.SourceSha256Validator = journalimportDescSourceSha256.Validators[0].(func(string) error)
+	// journalimportDescOutcomeHash is the schema descriptor for outcome_hash field.
+	journalimportDescOutcomeHash := journalimportFields[7].Descriptor()
+	// journalimport.OutcomeHashValidator is a validator for the "outcome_hash" field. It is called by the builders before save.
+	journalimport.OutcomeHashValidator = journalimportDescOutcomeHash.Validators[0].(func(string) error)
+	// journalimportDescSnapshotHash is the schema descriptor for snapshot_hash field.
+	journalimportDescSnapshotHash := journalimportFields[8].Descriptor()
+	// journalimport.SnapshotHashValidator is a validator for the "snapshot_hash" field. It is called by the builders before save.
+	journalimport.SnapshotHashValidator = journalimportDescSnapshotHash.Validators[0].(func(string) error)
+	// journalimportDescResultJSON is the schema descriptor for result_json field.
+	journalimportDescResultJSON := journalimportFields[11].Descriptor()
+	// journalimport.DefaultResultJSON holds the default value on creation for the result_json field.
+	journalimport.DefaultResultJSON = journalimportDescResultJSON.Default.(string)
+	// journalimportDescPreparedBy is the schema descriptor for prepared_by field.
+	journalimportDescPreparedBy := journalimportFields[12].Descriptor()
+	// journalimport.PreparedByValidator is a validator for the "prepared_by" field. It is called by the builders before save.
+	journalimport.PreparedByValidator = journalimportDescPreparedBy.Validators[0].(func(int) error)
+	// journalimportDescCreatedAt is the schema descriptor for created_at field.
+	journalimportDescCreatedAt := journalimportFields[14].Descriptor()
+	// journalimport.DefaultCreatedAt holds the default value on creation for the created_at field.
+	journalimport.DefaultCreatedAt = journalimportDescCreatedAt.Default.(func() time.Time)
 	paymentFields := schema.Payment{}.Fields()
 	_ = paymentFields
 	// paymentDescPaidAt is the schema descriptor for paid_at field.
-	paymentDescPaidAt := paymentFields[2].Descriptor()
+	paymentDescPaidAt := paymentFields[3].Descriptor()
 	// payment.DefaultPaidAt holds the default value on creation for the paid_at field.
 	payment.DefaultPaidAt = paymentDescPaidAt.Default.(func() time.Time)
 	// paymentDescLegacyAmount is the schema descriptor for legacy_amount field.
-	paymentDescLegacyAmount := paymentFields[3].Descriptor()
+	paymentDescLegacyAmount := paymentFields[4].Descriptor()
 	// payment.DefaultLegacyAmount holds the default value on creation for the legacy_amount field.
 	payment.DefaultLegacyAmount = paymentDescLegacyAmount.Default.(float64)
 	// paymentDescAmountCents is the schema descriptor for amount_cents field.
-	paymentDescAmountCents := paymentFields[4].Descriptor()
+	paymentDescAmountCents := paymentFields[5].Descriptor()
 	// payment.DefaultAmountCents holds the default value on creation for the amount_cents field.
 	payment.DefaultAmountCents = paymentDescAmountCents.Default.(int64)
 	// paymentDescNote is the schema descriptor for note field.
-	paymentDescNote := paymentFields[6].Descriptor()
+	paymentDescNote := paymentFields[7].Descriptor()
 	// payment.DefaultNote holds the default value on creation for the note field.
 	payment.DefaultNote = paymentDescNote.Default.(string)
 	// paymentDescCreditOriginNote is the schema descriptor for credit_origin_note field.
-	paymentDescCreditOriginNote := paymentFields[8].Descriptor()
+	paymentDescCreditOriginNote := paymentFields[9].Descriptor()
 	// payment.DefaultCreditOriginNote holds the default value on creation for the credit_origin_note field.
 	payment.DefaultCreditOriginNote = paymentDescCreditOriginNote.Default.(string)
 	// paymentDescCreatedAt is the schema descriptor for created_at field.
-	paymentDescCreatedAt := paymentFields[9].Descriptor()
+	paymentDescCreatedAt := paymentFields[10].Descriptor()
 	// payment.DefaultCreatedAt holds the default value on creation for the created_at field.
 	payment.DefaultCreatedAt = paymentDescCreatedAt.Default.(func() time.Time)
 	paymentoperationFields := schema.PaymentOperation{}.Fields()
@@ -213,6 +254,20 @@ func init() {
 	paymentoperationDescCreatedAt := paymentoperationFields[4].Descriptor()
 	// paymentoperation.DefaultCreatedAt holds the default value on creation for the created_at field.
 	paymentoperation.DefaultCreatedAt = paymentoperationDescCreatedAt.Default.(func() time.Time)
+	paymentreceiptFields := schema.PaymentReceipt{}.Fields()
+	_ = paymentreceiptFields
+	// paymentreceiptDescAmountCents is the schema descriptor for amount_cents field.
+	paymentreceiptDescAmountCents := paymentreceiptFields[1].Descriptor()
+	// paymentreceipt.AmountCentsValidator is a validator for the "amount_cents" field. It is called by the builders before save.
+	paymentreceipt.AmountCentsValidator = paymentreceiptDescAmountCents.Validators[0].(func(int64) error)
+	// paymentreceiptDescNote is the schema descriptor for note field.
+	paymentreceiptDescNote := paymentreceiptFields[4].Descriptor()
+	// paymentreceipt.DefaultNote holds the default value on creation for the note field.
+	paymentreceipt.DefaultNote = paymentreceiptDescNote.Default.(string)
+	// paymentreceiptDescCreatedAt is the schema descriptor for created_at field.
+	paymentreceiptDescCreatedAt := paymentreceiptFields[5].Descriptor()
+	// paymentreceipt.DefaultCreatedAt holds the default value on creation for the created_at field.
+	paymentreceipt.DefaultCreatedAt = paymentreceiptDescCreatedAt.Default.(func() time.Time)
 	releasenoticeviewFields := schema.ReleaseNoticeView{}.Fields()
 	_ = releasenoticeviewFields
 	// releasenoticeviewDescFirstSeenAt is the schema descriptor for first_seen_at field.
@@ -316,6 +371,55 @@ func init() {
 	teacherDescIsActive := teacherFields[1].Descriptor()
 	// teacher.DefaultIsActive holds the default value on creation for the is_active field.
 	teacher.DefaultIsActive = teacherDescIsActive.Default.(bool)
+	// teacherDescHourlyRateCents is the schema descriptor for hourly_rate_cents field.
+	teacherDescHourlyRateCents := teacherFields[2].Descriptor()
+	// teacher.DefaultHourlyRateCents holds the default value on creation for the hourly_rate_cents field.
+	teacher.DefaultHourlyRateCents = teacherDescHourlyRateCents.Default.(int64)
+	teachermonthhoursMixin := schema.TeacherMonthHours{}.Mixin()
+	teachermonthhoursMixinFields0 := teachermonthhoursMixin[0].Fields()
+	_ = teachermonthhoursMixinFields0
+	teachermonthhoursFields := schema.TeacherMonthHours{}.Fields()
+	_ = teachermonthhoursFields
+	// teachermonthhoursDescVersion is the schema descriptor for version field.
+	teachermonthhoursDescVersion := teachermonthhoursMixinFields0[0].Descriptor()
+	// teachermonthhours.DefaultVersion holds the default value on creation for the version field.
+	teachermonthhours.DefaultVersion = teachermonthhoursDescVersion.Default.(int)
+	// teachermonthhoursDescTeacherID is the schema descriptor for teacher_id field.
+	teachermonthhoursDescTeacherID := teachermonthhoursFields[0].Descriptor()
+	// teachermonthhours.TeacherIDValidator is a validator for the "teacher_id" field. It is called by the builders before save.
+	teachermonthhours.TeacherIDValidator = teachermonthhoursDescTeacherID.Validators[0].(func(int) error)
+	// teachermonthhoursDescGroupQuarters is the schema descriptor for group_quarters field.
+	teachermonthhoursDescGroupQuarters := teachermonthhoursFields[4].Descriptor()
+	// teachermonthhours.GroupQuartersValidator is a validator for the "group_quarters" field. It is called by the builders before save.
+	teachermonthhours.GroupQuartersValidator = teachermonthhoursDescGroupQuarters.Validators[0].(func(int64) error)
+	// teachermonthhoursDescIndividualQuarters is the schema descriptor for individual_quarters field.
+	teachermonthhoursDescIndividualQuarters := teachermonthhoursFields[5].Descriptor()
+	// teachermonthhours.IndividualQuartersValidator is a validator for the "individual_quarters" field. It is called by the builders before save.
+	teachermonthhours.IndividualQuartersValidator = teachermonthhoursDescIndividualQuarters.Validators[0].(func(int64) error)
+	// teachermonthhoursDescTotalQuarters is the schema descriptor for total_quarters field.
+	teachermonthhoursDescTotalQuarters := teachermonthhoursFields[6].Descriptor()
+	// teachermonthhours.TotalQuartersValidator is a validator for the "total_quarters" field. It is called by the builders before save.
+	teachermonthhours.TotalQuartersValidator = teachermonthhoursDescTotalQuarters.Validators[0].(func(int64) error)
+	// teachermonthhoursDescHourlyRateCents is the schema descriptor for hourly_rate_cents field.
+	teachermonthhoursDescHourlyRateCents := teachermonthhoursFields[7].Descriptor()
+	// teachermonthhours.HourlyRateCentsValidator is a validator for the "hourly_rate_cents" field. It is called by the builders before save.
+	teachermonthhours.HourlyRateCentsValidator = teachermonthhoursDescHourlyRateCents.Validators[0].(func(int64) error)
+	// teachermonthhoursDescCompensationCents is the schema descriptor for compensation_cents field.
+	teachermonthhoursDescCompensationCents := teachermonthhoursFields[8].Descriptor()
+	// teachermonthhours.CompensationCentsValidator is a validator for the "compensation_cents" field. It is called by the builders before save.
+	teachermonthhours.CompensationCentsValidator = teachermonthhoursDescCompensationCents.Validators[0].(func(int64) error)
+	// teachermonthhoursDescSnapshotHash is the schema descriptor for snapshot_hash field.
+	teachermonthhoursDescSnapshotHash := teachermonthhoursFields[13].Descriptor()
+	// teachermonthhours.SnapshotHashValidator is a validator for the "snapshot_hash" field. It is called by the builders before save.
+	teachermonthhours.SnapshotHashValidator = teachermonthhoursDescSnapshotHash.Validators[0].(func(string) error)
+	// teachermonthhoursDescConfirmedAt is the schema descriptor for confirmed_at field.
+	teachermonthhoursDescConfirmedAt := teachermonthhoursFields[14].Descriptor()
+	// teachermonthhours.DefaultConfirmedAt holds the default value on creation for the confirmed_at field.
+	teachermonthhours.DefaultConfirmedAt = teachermonthhoursDescConfirmedAt.Default.(func() time.Time)
+	// teachermonthhoursDescConfirmedBy is the schema descriptor for confirmed_by field.
+	teachermonthhoursDescConfirmedBy := teachermonthhoursFields[15].Descriptor()
+	// teachermonthhours.ConfirmedByValidator is a validator for the "confirmed_by" field. It is called by the builders before save.
+	teachermonthhours.ConfirmedByValidator = teachermonthhoursDescConfirmedBy.Validators[0].(func(int) error)
 	userFields := schema.User{}.Fields()
 	_ = userFields
 	// userDescRole is the schema descriptor for role field.

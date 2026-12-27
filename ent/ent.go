@@ -13,12 +13,15 @@ import (
 	"langschool/ent/enrollment"
 	"langschool/ent/invoice"
 	"langschool/ent/invoiceline"
+	"langschool/ent/journalimport"
 	"langschool/ent/payment"
 	"langschool/ent/paymentoperation"
+	"langschool/ent/paymentreceipt"
 	"langschool/ent/releasenoticeview"
 	"langschool/ent/settings"
 	"langschool/ent/student"
 	"langschool/ent/teacher"
+	"langschool/ent/teachermonthhours"
 	"langschool/ent/user"
 	"langschool/ent/websession"
 	"reflect"
@@ -94,12 +97,15 @@ func checkColumn(t, c string) error {
 			enrollment.Table:        enrollment.ValidColumn,
 			invoice.Table:           invoice.ValidColumn,
 			invoiceline.Table:       invoiceline.ValidColumn,
+			journalimport.Table:     journalimport.ValidColumn,
 			payment.Table:           payment.ValidColumn,
 			paymentoperation.Table:  paymentoperation.ValidColumn,
+			paymentreceipt.Table:    paymentreceipt.ValidColumn,
 			releasenoticeview.Table: releasenoticeview.ValidColumn,
 			settings.Table:          settings.ValidColumn,
 			student.Table:           student.ValidColumn,
 			teacher.Table:           teacher.ValidColumn,
+			teachermonthhours.Table: teachermonthhours.ValidColumn,
 			user.Table:              user.ValidColumn,
 			websession.Table:        websession.ValidColumn,
 		})

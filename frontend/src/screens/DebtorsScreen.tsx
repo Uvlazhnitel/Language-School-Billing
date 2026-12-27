@@ -1,3 +1,4 @@
+import { ActionDisclosure } from "../components/ActionDisclosure";
 import { formatOptionalMoney } from "../lib/appUi";
 import { useTableSort } from "../hooks/useTableSort";
 import { SortableHeader, TableSortTools } from "../components/SortableHeader";
@@ -134,7 +135,7 @@ export function DebtorsScreen({
                   <td>
                     <div className="invoiceRowActions">
                       <button
-                        className="workspaceActionButton workspaceActionButtonPrimary invoicePrimaryAction"
+                        className="controlAccent controlCompact invoicePrimaryAction"
                         onClick={() => onOpenPaymentForDebtor(debtor)}
                       >
                         {t("button.takePayment")}
@@ -145,23 +146,14 @@ export function DebtorsScreen({
                       >
                         {t("modal.debtBreakdown")}
                       </button>
-                      <details className="overflowActions">
-                        <summary aria-label={t("work.more")}>•••</summary>
-                        <div>
-                          <button
-                            className="secondaryActionButton"
-                            onClick={() => void onCopyDebtForDebtorRu(debtor)}
-                          >
-                            {t("button.copyRu")}
-                          </button>
-                          <button
-                            className="secondaryActionButton"
-                            onClick={() => void onCopyDebtForDebtorLv(debtor)}
-                          >
-                            {t("button.copyLv")}
-                          </button>
-                        </div>
-                      </details>
+                      <ActionDisclosure label={t("work.more")}>
+                        <button onClick={() => void onCopyDebtForDebtorRu(debtor)}>
+                          {t("button.copyRu")}
+                        </button>
+                        <button onClick={() => void onCopyDebtForDebtorLv(debtor)}>
+                          {t("button.copyLv")}
+                        </button>
+                      </ActionDisclosure>
                     </div>
                   </td>
                 </tr>

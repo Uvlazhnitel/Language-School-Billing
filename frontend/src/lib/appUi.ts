@@ -49,6 +49,7 @@ export type AppTabId =
   | "attendance"
   | "invoice"
   | "payments"
+  | "teacherHours"
   | "debtors"
   | "audit"
   | "settings";

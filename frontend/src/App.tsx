@@ -1,7 +1,9 @@
+import { ControlIcon, type ControlIconName } from "./components/ControlIcon";
 import { TableSortProvider } from "./components/TableSortProvider";
-import { useEffect, useLayoutEffect, useMemo, useState, useCallback, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState, useCallback, useRef, lazy, Suspense } from "react";
 import "./App.css";
 import "./workspace.css";
+import "./controls.css";
 import type { DebtorActivityFilter } from "./lib/debtorFilters";
 import { newPaymentSubmission, submitPayment } from "./lib/paymentSubmission";
 
@@ -70,13 +72,12 @@ import {
   studentBalance,
   BalanceDTO,
   paymentListForStudent,
-  PaymentDTO,
+  PaymentReceiptDTO,
 } from "./lib/payments";
 import {
   loadMonthOverview,
   loadRecentPayments,
   MonthOverviewDTO,
-  RecentPaymentDTO,
 } from "./lib/dashboard";
 import { AuditLogItem, listAuditLogs } from "./lib/audit";
 import { isConflictError } from "./lib/api/shared";
@@ -149,9 +150,24 @@ import { StudentsScreen } from "./screens/StudentsScreen";
 import { useAuthController } from "./hooks/app/useAuthController";
 import { useSettingsController } from "./hooks/app/useSettingsController";
 
+const TeacherHoursScreen = lazy(() => import("./screens/TeacherHoursScreen").then((module) => ({ default: module.TeacherHoursScreen })));
+
 type Tab = AppTabId;
 type InvoiceMenuTarget = { kind: "row" | "modal"; invoiceId: number };
-type InvoiceMenuPosition = { top: number; left: number; openUpward: boolean };
+type InvoiceMenuPosition = {
+  top: number;
+  left: number;
+  width: number;
+  maxHeight: number;
+  openUpward: boolean;
+};
+
+const invoiceMenuIcons: Record<string, ControlIconName> = {
+  open: "open",
+  downloadPdf: "download",
+  recordPayment: "finance",
+  reopenDraft: "reopen",
+};
 
 function auditActionLabel(action: string): string {
   return action.replaceAll("_", " ").replaceAll(".", " ");
@@ -285,7 +301,7 @@ export default function App() {
   const currentMonthLabel = `${uiMonths[month - 1]} ${year}`;
   const [overview, setOverview] = useState<MonthOverviewDTO | null>(null);
   const [overviewLoading, setOverviewLoading] = useState(false);
-  const [recentPayments, setRecentPayments] = useState<RecentPaymentDTO[]>([]);
+  const [recentPayments, setRecentPayments] = useState<PaymentReceiptDTO[]>([]);
   const [auditItems, setAuditItems] = useState<AuditLogItem[]>([]);
   const [auditLoading, setAuditLoading] = useState(false);
   const [auditQ, setAuditQ] = useState("");
@@ -345,11 +361,11 @@ export default function App() {
   const [studentCardEnrollments, setStudentCardEnrollments] = useState<EnrollmentDTO[]>([]);
   const [studentCardBalance, setStudentCardBalance] = useState<BalanceDTO | null>(null);
   const [studentCardDebts, setStudentCardDebts] = useState<DebtInvoiceDTO[]>([]);
-  const [studentCardPayments, setStudentCardPayments] = useState<PaymentDTO[]>([]);
+  const [studentCardPayments, setStudentCardPayments] = useState<PaymentReceiptDTO[]>([]);
   const [studentCardMonthInvoices, setStudentCardMonthInvoices] = useState<InvoiceListItemView[]>(
     []
   );
-  const [studentCardDeletingPaymentId, setStudentCardDeletingPaymentId] = useState<number | null>(
+  const [studentCardDeletingPaymentId, setStudentCardDeletingPaymentId] = useState<string | null>(
     null
   );
   const [endingEnrollmentId, setEndingEnrollmentId] = useState<number | null>(null);
@@ -909,18 +925,21 @@ export default function App() {
     }
   }
 
-  function deleteStudentPayment(payment: PaymentDTO) {
+  function deleteStudentPayment(payment: PaymentReceiptDTO) {
     if (!selectedStudentCard) return;
 
     const amountLabel = formatEUR(payment.amount);
     const dateLabel = payment.paidAt.slice(0, 10);
 
     showConfirm(
-      t("msg.paymentDeleteConfirm", { amount: amountLabel, date: dateLabel }),
+      t(
+        payment.receiptId !== undefined ? "paymentReceipt.deleteConfirm" : "msg.paymentDeleteConfirm",
+        { amount: amountLabel, date: dateLabel }
+      ),
       async () => {
         try {
           setStudentCardDeletingPaymentId(payment.id);
-          await deletePayment(payment.id);
+          await deletePayment(payment);
           await refreshFinance(selectedStudentCard.id);
           showMessage(t("msg.paymentDeleted"));
         } catch (e: any) {
@@ -1244,10 +1263,12 @@ export default function App() {
   const [enrStudentFilter, setEnrStudentFilter] = useState<number | undefined>(undefined);
   const [enrCourseFilter, setEnrCourseFilter] = useState<number | undefined>(undefined);
   const [enrLoading, setEnrLoading] = useState(false);
+  const [courseRosterRevision, setCourseRosterRevision] = useState(0);
 
   const [enrModalOpen, setEnrModalOpen] = useState(false);
   const [editingEnr, setEditingEnr] = useState<EnrollmentDTO | null>(null);
   const [enrollmentStudentLocked, setEnrollmentStudentLocked] = useState(false);
+  const [enrollmentCourseLocked, setEnrollmentCourseLocked] = useState(false);
   const [enrollmentOpenAttendanceAfterSave, setEnrollmentOpenAttendanceAfterSave] = useState(false);
   const [efStudentId, setEfStudentId] = useState<number>(0);
   const [efStudentSearch, setEfStudentSearch] = useState("");
@@ -1337,28 +1358,27 @@ export default function App() {
     if (tab === "enrollments") void loadEnrollments();
   }, [tab, loadEnrollments]);
 
-  function openAddEnrollment() {
+  function openAddEnrollment(course?: CourseDTO) {
     if (activeStudents.length === 0) {
       showMessage(t("msg.noActiveStudents"), "error");
-      navigateTab("students");
+      if (!course) navigateTab("students");
       return;
     }
-    if (allCourses.length === 0) {
+    const initialCourse = course ?? allCourses.find((c) => c.id === enrCourseFilter) ?? allCourses[0];
+    if (!initialCourse) {
       showMessage(t("msg.noAvailableCourses"), "error");
       navigateTab("courses");
       return;
     }
 
-    const initialCourse = allCourses.find((c) => c.id === enrCourseFilter) ?? allCourses[0];
-    const initialCourseId = initialCourse.id;
-
     setEditingEnr(null);
     setEnrollmentStudentLocked(false);
+    setEnrollmentCourseLocked(Boolean(course));
     setEnrollmentOpenAttendanceAfterSave(false);
     setEfStudentId(0);
     setEfStudentSearch("");
     setEfStudentPickerOpen(false);
-    setEfCourseId(initialCourseId);
+    setEfCourseId(initialCourse.id);
     setEfMode("per_lesson");
     setEfChargeMaterials(true);
     setEfLessonPriceOverride(String(initialCourse.lessonPrice));
@@ -1394,6 +1414,7 @@ export default function App() {
     const initialCourse = availableCourses[0];
     setEditingEnr(null);
     setEnrollmentStudentLocked(true);
+    setEnrollmentCourseLocked(false);
     setEnrollmentOpenAttendanceAfterSave(true);
     setEfStudentId(student.id);
     setEfStudentSearch(student.fullName);
@@ -1411,6 +1432,7 @@ export default function App() {
   function openEditEnrollment(e: EnrollmentDTO) {
     setEditingEnr(e);
     setEnrollmentStudentLocked(true);
+    setEnrollmentCourseLocked(false);
     setEnrollmentOpenAttendanceAfterSave(false);
     setEfStudentId(e.studentId);
     setEfStudentSearch(e.studentName);
@@ -1495,8 +1517,9 @@ export default function App() {
         );
 
         const matchesFilters =
-          (enrStudentFilter === undefined || enrStudentFilter === result.studentId) &&
-          (enrCourseFilter === undefined || enrCourseFilter === result.courseId);
+          enrollmentCourseLocked ||
+          ((enrStudentFilter === undefined || enrStudentFilter === result.studentId) &&
+            (enrCourseFilter === undefined || enrCourseFilter === result.courseId));
 
         if (matchesFilters) {
           showMessage(
@@ -1516,10 +1539,11 @@ export default function App() {
       }
 
       setEnrModalOpen(false);
+      setCourseRosterRevision((revision) => revision + 1);
       const shouldRefreshStudentCard =
         selectedStudentCard?.id === result.studentId && (tab === "students" || studentCardOpen);
       await Promise.all([
-        loadEnrollments(),
+        tab === "courses" ? Promise.resolve() : loadEnrollments(),
         loadInvoices({ syncDrafts: false }),
         loadAllStudents(),
         loadDebtors(),
@@ -1527,12 +1551,14 @@ export default function App() {
       ]);
       const shouldOpenAttendance = !editingEnr && enrollmentOpenAttendanceAfterSave;
       setEnrollmentStudentLocked(false);
+      setEnrollmentCourseLocked(false);
       setEnrollmentOpenAttendanceAfterSave(false);
       if (shouldOpenAttendance) {
         openAttendanceForStudentCourse(result.studentId, result.courseId);
       }
     } catch (e: any) {
       if (isStaleRevisionError(e)) {
+        if (tab === "courses") setCourseRosterRevision((revision) => revision + 1);
         showMessage(t("msg.recordConflict"), "error");
         return;
       }
@@ -1611,7 +1637,8 @@ export default function App() {
           setEndingEnrollmentId(null);
         }
       },
-      t("button.endEnrollment")
+      t("button.endEnrollment"),
+      "primary"
     );
   }
 
@@ -2129,7 +2156,8 @@ export default function App() {
             showMessage(t("msg.errorGeneric", { message: String(e?.message ?? e) }), "error");
           }
         },
-        t("button.reopenDraft")
+        t("button.reopenDraft"),
+        "primary"
       );
     },
     [
@@ -2292,6 +2320,7 @@ export default function App() {
   ) => {
     const actions = kind === "row" ? getInvoiceRowActions(invoice).menu : getInvoiceMenuActions(invoice);
     return actions.map((action) => ({
+      icon: invoiceMenuIcons[action],
       label: t(action === "recordPayment" ? "button.recordPayment" : `button.${action}`),
       onClick: () => {
         if (action === "open") void onOpenInvoice(invoice.id);
@@ -2314,16 +2343,22 @@ export default function App() {
       return;
     }
     const triggerRect = trigger.getBoundingClientRect();
-    const menuWidth = 190;
-    const menuGap = 8;
-    const menuHeight = menuItems.length * 48 + 16;
-    const openUpward = window.innerHeight - triggerRect.bottom < menuHeight + menuGap &&
-      triggerRect.top > menuHeight + menuGap;
-    const top = openUpward ? triggerRect.top - menuGap : triggerRect.bottom + menuGap;
-    const left = Math.min(window.innerWidth - menuWidth - 12, Math.max(12, triggerRect.right - menuWidth));
+    const edge = 12;
+    const width = Math.min(208, window.innerWidth - edge * 2);
+    const gap = 6;
+    const itemHeight = parseFloat(
+      getComputedStyle(document.documentElement).getPropertyValue("--control-compact-height")
+    );
+    const menuHeight = menuItems.length * (itemHeight + 2) + 12;
+    const above = triggerRect.top - gap - edge;
+    const below = window.innerHeight - triggerRect.bottom - gap - edge;
+    const openUpward = below < menuHeight && above > below;
+    const maxHeight = Math.max(1, openUpward ? above : below);
+    const top = openUpward ? triggerRect.top - gap : triggerRect.bottom + gap;
+    const left = Math.min(window.innerWidth - width - edge, Math.max(edge, triggerRect.right - width));
     activeInvoiceMenuTriggerRef.current = trigger;
     invoiceMenuFocusLastRef.current = focusLast;
-    setInvoiceMenuPosition({ top, left, openUpward });
+    setInvoiceMenuPosition({ top, left, width, maxHeight, openUpward });
     setOpenInvoiceMenu({ kind, invoiceId: invoice.id });
   };
 
@@ -2343,7 +2378,7 @@ export default function App() {
     if (!openInvoiceMenu) return;
     const items = invoiceMenuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]');
     const item = invoiceMenuFocusLastRef.current ? items?.[items.length - 1] : items?.[0];
-    item?.focus({ preventScroll: true });
+    item?.focus();
   }, [openInvoiceMenu]);
 
   useEffect(() => {
@@ -2356,7 +2391,8 @@ export default function App() {
       closeInvoiceMenu(false);
     };
 
-    const handleViewportChange = () => {
+    const handleViewportChange = (event: Event) => {
+      if (event.target instanceof Node && invoiceMenuRef.current?.contains(event.target)) return;
       closeInvoiceMenu(false);
     };
 
@@ -2399,7 +2435,11 @@ export default function App() {
       <div className="invoiceActionsMenu">
         <button
           type="button"
-          className="workspaceActionButton invoiceActionsMenuTrigger"
+          className={
+            kind === "row"
+              ? "invoiceActionsMenuTrigger controlIconButton controlCompact"
+              : "invoiceActionsMenuTrigger"
+          }
           id={`invoice-menu-trigger-${kind}-${invoice.id}`}
           aria-label={kind === "row" ? t("button.invoiceActions", { invoice: invoice.id }) : t("msg.more")}
           aria-controls={isOpen ? "invoice-actions-menu" : undefined}
@@ -2419,7 +2459,7 @@ export default function App() {
             toggleInvoiceMenu(kind, invoice, event.currentTarget);
           }}
         >
-          {kind === "row" ? <span aria-hidden="true">⋯</span> : t("msg.more")}
+          {kind === "row" ? <ControlIcon name="more" /> : t("msg.more")}
         </button>
       </div>
     );
@@ -2448,7 +2488,7 @@ export default function App() {
     ? buildInvoiceMenuItems(openInvoiceMenuInvoice, openInvoiceMenu.kind)
     : [];
 
-  const financeTab = tab === "invoice" || tab === "payments" || tab === "debtors";
+  const financeTab = tab === "invoice" || tab === "payments" || tab === "debtors" || tab === "teacherHours";
   const activeNav = financeTab
     ? "invoice"
     : tab === "enrollments"
@@ -2464,7 +2504,7 @@ export default function App() {
       ? allCourses.find((c) => c.id === enrCourseFilter)?.name || t("tabs.enrollments")
       : tabs.find((item) => item.id === activeNav)?.label || t("tabs.settings");
   const [financeRevision, setFinanceRevision] = useState(0);
-  const [periodPayments, setPeriodPayments] = useState<RecentPaymentDTO[] | null>(null);
+  const [periodPayments, setPeriodPayments] = useState<PaymentReceiptDTO[] | null>(null);
   const [periodInvoices, setPeriodInvoices] = useState<InvoiceListItemView[] | null>(null);
   const [periodError, setPeriodError] = useState(false);
   useEffect(() => {
@@ -2610,7 +2650,7 @@ export default function App() {
             )}
             <div className="originScreen" hidden={studentCardOpen}>
               {financeTab && (
-                <nav className="sectionTabs">
+                <nav className="sectionTabs" aria-label={t("work.finance")}>
                   {(["invoice", "debtors", "payments"] as const).map((key) => (
                     <button
                       key={key}
@@ -2626,7 +2666,17 @@ export default function App() {
                       )}
                     </button>
                   ))}
+                  {sessionCapabilities.manageTeacherHours && (
+                    <button aria-current={tab === "teacherHours" ? "page" : undefined} onClick={() => navigateTab("teacherHours")}>
+                      {t("teacherHours.title")}
+                    </button>
+                  )}
                 </nav>
+              )}
+              {tab === "teacherHours" && sessionCapabilities.manageTeacherHours && (
+                <Suspense fallback={<p role="status">{t("label.loading")}</p>}>
+                  <TeacherHoursScreen key={`${year}-${month}`} year={year} month={month} t={t} locale={uiLocale} formatEUR={formatEUR} />
+                </Suspense>
               )}
               {(tab === "payments" || tab === "debtors") && periodError && (
                 <button onClick={() => setFinanceRevision((n) => n + 1)}>{t("work.retry")}</button>
@@ -2641,7 +2691,7 @@ export default function App() {
                 />
               )}
               {(tab === "settings" || tab === "audit") && canViewAuditLog && (
-                <nav className="sectionTabs">
+                <nav className="sectionTabs" aria-label={t("tabs.settings")}>
                   {(["settings", "audit"] as const).map((key) => (
                     <button
                       key={key}
@@ -2677,11 +2727,12 @@ export default function App() {
 
               {tab === "courses" && (
                 <CoursesScreen
-                  onRoster={(course) => {
-                    setEnrCourseFilter(course.id);
-                    setEnrStudentFilter(undefined);
-                    navigateTab("enrollments");
-                  }}
+                  rosterVisible={!studentCardOpen}
+                  rosterRevision={courseRosterRevision}
+                  billingModeLabel={localizedBillingModeLabel}
+                  onOpenRosterStudent={openStudentCardById}
+                  onAddEnrollment={openAddEnrollment}
+                  onEditEnrollment={openEditEnrollment}
                   loading={courseLoading}
                   courses={courseList}
                   savedCourse={savedCourse}
@@ -2739,10 +2790,27 @@ export default function App() {
                   key={`${year}-${month}`}
                   editor={attendance.editor}
                   snapshot={attendance.snapshot}
+                  canPreviewJournalImport={Boolean(sessionCapabilities.previewJournalImport)}
+                  canPhotoImport={Boolean(sessionCapabilities.journalPhotoImport)}
+                  locale={uiLocale}
                   phones={attendancePhones}
                   courseTypeLabel={localizedCourseTypeLabel}
                   formatEUR={formatEUR}
                   onRefresh={() => void loadAttendance()}
+                  onJournalAttendance={(result) => {
+                    setYear(result.year);
+                    setMonth(result.month);
+                  }}
+                  onJournalApplied={() => {
+                    setFinanceRevision((revision) => revision + 1);
+                    void loadInvoices({ syncDrafts: false });
+                  }}
+                  onJournalInvoices={(result) => {
+                    setYear(result.year);
+                    setMonth(result.month);
+                    setInvStatus("all");
+                    navigateTab("invoice");
+                  }}
                   onOpenInvoices={() => setTab("invoice")}
                   onOpenEnrollments={() => setTab("enrollments")}
                   onOpenStudent={openStudentCardById}
@@ -3053,7 +3121,7 @@ export default function App() {
                 courseTypeLabel={localizedCourseTypeLabel}
                 onStudentFilterChange={setEnrStudentFilter}
                 onCourseFilterChange={setEnrCourseFilter}
-                onAddEnrollment={openAddEnrollment}
+                onAddEnrollment={() => openAddEnrollment()}
                 onOpenStudents={() => navigateTab("students")}
                 onOpenCourses={() => navigateTab("courses")}
                 onOpenStudent={(studentId) => void openStudentCardById(studentId)}
@@ -3066,6 +3134,7 @@ export default function App() {
                 filteredStudents={filteredEnrollmentStudents}
                 selectedStudent={selectedEnrollmentStudent}
                 enrollmentStudentLocked={enrollmentStudentLocked}
+                enrollmentCourseLocked={enrollmentCourseLocked}
                 enrollmentSaveLabel={
                   enrollmentOpenAttendanceAfterSave ? t("button.saveAndOpenAttendance") : undefined
                 }
@@ -3089,6 +3158,7 @@ export default function App() {
                 onCloseEnrollmentModal={() => {
                   setEnrModalOpen(false);
                   setEnrollmentStudentLocked(false);
+                  setEnrollmentCourseLocked(false);
                   setEnrollmentOpenAttendanceAfterSave(false);
                 }}
                 t={t}
@@ -3226,7 +3296,7 @@ export default function App() {
                       ? items.length - 1
                       : (current + (event.key === "ArrowDown" ? 1 : -1) + items.length) %
                         items.length;
-                items[next]?.focus({ preventScroll: true });
+                items[next]?.focus();
               }}
               onMouseDown={(event) => {
                 event.stopPropagation();
@@ -3235,6 +3305,8 @@ export default function App() {
                 position: "fixed",
                 top: invoiceMenuPosition.top,
                 left: invoiceMenuPosition.left,
+                width: invoiceMenuPosition.width,
+                maxHeight: invoiceMenuPosition.maxHeight,
               }}
             >
               {openInvoiceMenuItems.map((item) => (
@@ -3243,11 +3315,13 @@ export default function App() {
                   type="button"
                   className="invoiceActionsMenuItem"
                   role="menuitem"
+                  tabIndex={-1}
                   onClick={() => {
                     closeInvoiceMenu();
                     item.onClick();
                   }}
                 >
+                  {item.icon && <ControlIcon name={item.icon} />}
                   {item.label}
                 </button>
               ))}

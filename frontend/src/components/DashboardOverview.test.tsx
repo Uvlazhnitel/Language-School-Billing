@@ -2,7 +2,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 import { DashboardOverview } from "./DashboardOverview";
-import type { MonthOverviewDTO, RecentPaymentDTO } from "../lib/dashboard";
+import type { MonthOverviewDTO } from "../lib/dashboard";
+import type { PaymentReceiptDTO } from "../lib/api";
 import { createTranslator } from "../lib/i18n";
 
 const t = createTranslator("en-US");
@@ -52,21 +53,24 @@ function createOverview(overrides: Partial<MonthOverviewDTO> = {}): MonthOvervie
   };
 }
 
-function createPayments(): RecentPaymentDTO[] {
+function createPayments(): PaymentReceiptDTO[] {
   return ["First Student", "Second Student", "Third Student", "Fourth Student"].map(
     (studentName, index) => ({
-      id: index + 1,
+      id: `receipt-${index + 1}`,
+      receiptId: index + 1,
       studentId: index + 10,
       studentName,
       amount: 25 + index,
       method: index % 2 === 0 ? "cash" : "bank",
       paidAt: `2026-06-${String(index + 1).padStart(2, "0")}`,
       note: "",
+      allocations: [],
+      unallocatedAmount: 25 + index,
     })
   );
 }
 
-function renderDashboard(overview: MonthOverviewDTO, recentPayments: RecentPaymentDTO[] = []) {
+function renderDashboard(overview: MonthOverviewDTO, recentPayments: PaymentReceiptDTO[] = []) {
   return renderToStaticMarkup(
     <DashboardOverview
       overview={overview}

@@ -1,4 +1,5 @@
-import { useEffect, useRef } from "react";
+import { AsyncButtonLabel } from "./AsyncButtonLabel";
+import { useEffect, useRef, useState } from "react";
 import type { TranslateFn } from "../lib/i18n";
 import type { ConfirmDialogState } from "../hooks/useConfirmDialog";
 
@@ -11,6 +12,21 @@ type ConfirmDialogProps = {
 
 export function ConfirmDialog({ dialog, onConfirm, onCancel, t }: ConfirmDialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
+  const pending = useRef(false);
+  const [submitting, setSubmitting] = useState(false);
+  const label = dialog.confirmButtonLabel ?? t("msg.confirmDelete");
+
+  async function confirm() {
+    if (pending.current) return;
+    pending.current = true;
+    setSubmitting(true);
+    try {
+      await onConfirm();
+    } finally {
+      pending.current = false;
+      setSubmitting(false);
+    }
+  }
   useEffect(() => {
     const element = ref.current;
     element?.showModal();
@@ -25,17 +41,23 @@ export function ConfirmDialog({ dialog, onConfirm, onCancel, t }: ConfirmDialogP
       aria-describedby="confirm-message"
       onCancel={(event) => {
         event.preventDefault();
-        onCancel();
+        if (!pending.current) onCancel();
       }}
     >
       <h2 id="confirm-title">{t("modal.confirm")}</h2>
       <p id="confirm-message">{dialog.message}</p>
       <div className="modalActions">
-        <button autoFocus onClick={onCancel}>
+        <button type="button" autoFocus disabled={submitting} onClick={onCancel}>
           {t("button.cancel")}
         </button>
-        <button onClick={() => void onConfirm()} className="btnDanger">
-          {dialog.confirmButtonLabel ?? t("msg.confirmDelete")}
+        <button
+          type="button"
+          disabled={submitting}
+          aria-busy={submitting}
+          onClick={() => void confirm()}
+          className={dialog.confirmTone === "danger" ? "controlDangerConfirm" : "btnPrimary"}
+        >
+          <AsyncButtonLabel busy={submitting} label={label} busyLabel={t("label.loading")} />
         </button>
       </div>
     </dialog>

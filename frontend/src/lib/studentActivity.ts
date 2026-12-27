@@ -1,4 +1,4 @@
-import type { EnrollmentDTO, InvoiceListItem, PaymentDTO } from "./api";
+import type { EnrollmentDTO, InvoiceListItem, PaymentReceiptDTO } from "./api";
 import type { TranslateFn } from "./i18n";
 
 export type StudentActivityKind = "payment" | "invoice" | "course";
@@ -11,12 +11,12 @@ type HistoryEvent = {
   detail: string;
   amount?: number;
   invoiceId?: number;
-  payment?: PaymentDTO;
+  payment?: PaymentReceiptDTO;
 };
 
 type HistoryInput = {
   enrollments: EnrollmentDTO[];
-  payments: PaymentDTO[];
+  payments: PaymentReceiptDTO[];
   invoices: InvoiceListItem[];
   invoiceStatusLabel: (status: string) => string;
   t: TranslateFn;
@@ -37,7 +37,6 @@ export function buildStudentActivity({
       title: t("studentFinance.historyPayment"),
       detail: payment.note,
       amount: payment.amount,
-      invoiceId: payment.invoiceId,
       payment,
     })),
     ...invoices

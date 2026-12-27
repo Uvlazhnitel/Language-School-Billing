@@ -99,9 +99,28 @@ func (s *Server) registerEnrollmentRoutes() {
 }
 
 func (s *Server) registerAttendanceRoutes() {
+	s.mux.HandleFunc("GET /api/attendance/imports", s.handleJournalHistoryList)
+	s.mux.HandleFunc("GET /api/attendance/imports/{id}", s.handleJournalHistoryDetail)
+	s.mux.HandleFunc("GET /api/teacher-hours", s.handleTeacherHoursList)
+	s.mux.HandleFunc("POST /api/teacher-hours/{id}/review", s.handleTeacherHoursReview)
+	s.mux.HandleFunc("POST /api/teacher-hours/{id}/confirm", s.handleTeacherHoursConfirm)
+	s.mux.HandleFunc("POST /api/teacher-hours/{id}/reopen", s.handleTeacherHoursReopen)
+	s.mux.HandleFunc("PUT /api/teacher-hours/{id}/rate", s.handleTeacherRate)
 	s.mux.HandleFunc("GET /api/attendance/per-lesson", s.handleAttendanceList)
 	s.mux.HandleFunc("PUT /api/attendance", s.handleAttendanceUpsert)
 	s.mux.HandleFunc("POST /api/attendance/add-one", s.handleAttendanceAddOne)
+	s.mux.HandleFunc("POST /api/attendance/import/preview", s.handleJournalImportPreview)
+	s.mux.HandleFunc("POST /api/attendance/import/recognize", s.handleJournalRecognize)
+	s.mux.HandleFunc("GET /api/attendance/import/photos/{id}", s.handleJournalPhotoSession)
+	s.mux.HandleFunc("POST /api/attendance/import/photos/{id}/retry", s.handleJournalPhotoRetry)
+	s.mux.HandleFunc("POST /api/attendance/import/photos/{id}/review", s.handleJournalPhotoReview)
+	s.mux.HandleFunc("POST /api/attendance/import/photos/{id}/cancel", s.handleJournalPhotoCancel)
+	s.mux.HandleFunc("POST /api/attendance/import/photos/{id}/rematch", s.handleJournalPhotoRematch)
+	s.mux.HandleFunc("POST /api/attendance/import/photos/{id}/prepare", s.handleJournalPhotoPrepare)
+	s.mux.HandleFunc("POST /api/attendance/import/prepare", s.handleJournalImportPrepare)
+	s.mux.HandleFunc("POST /api/attendance/import/{id}/apply", s.handleJournalImportApply)
+	s.mux.HandleFunc("POST /api/attendance/import/rematch", s.handleJournalImportRematch)
+	s.mux.HandleFunc("POST /api/attendance/import/students/search", s.handleJournalImportStudentSearch)
 	s.mux.HandleFunc("GET /api/attendance/subscription-month", s.handleAttendanceSubscriptionMonthList)
 	s.mux.HandleFunc("PUT /api/attendance/subscription-month", s.handleAttendanceSubscriptionMonthUpsert)
 }
@@ -152,6 +171,7 @@ func (s *Server) registerPaymentRoutes() {
 	s.mux.HandleFunc("GET /api/payments", s.handleMonthPayments)
 	s.mux.HandleFunc("POST /api/payments", s.handlePaymentsCreate)
 	s.mux.HandleFunc("DELETE /api/payments/{id}", s.handlePaymentsDelete)
+	s.mux.HandleFunc("DELETE /api/payments/receipts/{id}", s.handlePaymentReceiptsDelete)
 	s.mux.HandleFunc("GET /api/payments/student/{studentId}", s.handlePaymentsListForStudent)
 	s.mux.HandleFunc("GET /api/payments/student/{studentId}/balance", s.handleStudentBalance)
 	s.mux.HandleFunc("GET /api/debtors", s.handleDebtorsList)
@@ -465,6 +485,14 @@ func isPublicAPIPath(path string) bool {
 
 func requiredCapabilityForAPIPath(method, path string) string {
 	switch {
+	case path == "/api/attendance/imports" || strings.HasPrefix(path, "/api/attendance/imports/"):
+		return backend.CapabilityPreviewJournalImport
+	case path == "/api/teacher-hours" || strings.HasPrefix(path, "/api/teacher-hours/"):
+		return backend.CapabilityManageTeacherHours
+	case (method == http.MethodPost && path == "/api/attendance/import/recognize") || ((method == http.MethodPost || method == http.MethodGet) && strings.HasPrefix(path, "/api/attendance/import/photos/")):
+		return backend.CapabilityPreviewJournalImport
+	case method == http.MethodPost && (path == "/api/attendance/import/preview" || path == "/api/attendance/import/rematch" || path == "/api/attendance/import/students/search" || path == "/api/attendance/import/prepare" || (strings.HasPrefix(path, "/api/attendance/import/") && strings.HasSuffix(path, "/apply"))):
+		return backend.CapabilityPreviewJournalImport
 	case method == http.MethodPost && path == "/api/backups":
 		return backend.CapabilityBackups
 	case method == http.MethodPost && path == "/api/settings/locale":

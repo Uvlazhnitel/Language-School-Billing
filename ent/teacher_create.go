@@ -40,6 +40,20 @@ func (_c *TeacherCreate) SetNillableIsActive(v *bool) *TeacherCreate {
 	return _c
 }
 
+// SetHourlyRateCents sets the "hourly_rate_cents" field.
+func (_c *TeacherCreate) SetHourlyRateCents(v int64) *TeacherCreate {
+	_c.mutation.SetHourlyRateCents(v)
+	return _c
+}
+
+// SetNillableHourlyRateCents sets the "hourly_rate_cents" field if the given value is not nil.
+func (_c *TeacherCreate) SetNillableHourlyRateCents(v *int64) *TeacherCreate {
+	if v != nil {
+		_c.SetHourlyRateCents(*v)
+	}
+	return _c
+}
+
 // AddCourseIDs adds the "courses" edge to the Course entity by IDs.
 func (_c *TeacherCreate) AddCourseIDs(ids ...int) *TeacherCreate {
 	_c.mutation.AddCourseIDs(ids...)
@@ -94,6 +108,10 @@ func (_c *TeacherCreate) defaults() {
 		v := teacher.DefaultIsActive
 		_c.mutation.SetIsActive(v)
 	}
+	if _, ok := _c.mutation.HourlyRateCents(); !ok {
+		v := teacher.DefaultHourlyRateCents
+		_c.mutation.SetHourlyRateCents(v)
+	}
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -103,6 +121,9 @@ func (_c *TeacherCreate) check() error {
 	}
 	if _, ok := _c.mutation.IsActive(); !ok {
 		return &ValidationError{Name: "is_active", err: errors.New(`ent: missing required field "Teacher.is_active"`)}
+	}
+	if _, ok := _c.mutation.HourlyRateCents(); !ok {
+		return &ValidationError{Name: "hourly_rate_cents", err: errors.New(`ent: missing required field "Teacher.hourly_rate_cents"`)}
 	}
 	return nil
 }
@@ -137,6 +158,10 @@ func (_c *TeacherCreate) createSpec() (*Teacher, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.IsActive(); ok {
 		_spec.SetField(teacher.FieldIsActive, field.TypeBool, value)
 		_node.IsActive = value
+	}
+	if value, ok := _c.mutation.HourlyRateCents(); ok {
+		_spec.SetField(teacher.FieldHourlyRateCents, field.TypeInt64, value)
+		_node.HourlyRateCents = value
 	}
 	if nodes := _c.mutation.CoursesIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{

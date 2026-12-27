@@ -1,7 +1,8 @@
+import { ControlIcon } from "./ControlIcon";
 import { useTableSort } from "../hooks/useTableSort";
 import { SortableHeader, TableSortTools } from "./SortableHeader";
 import { courseSortColumns } from "../lib/tableSortColumns";
-import { useId } from "react";
+import { Fragment, useId, useRef, useState, type ReactNode } from "react";
 import type { CourseGroup } from "../lib/courseGroups";
 import type { CourseDTO } from "../lib/courses";
 import type { TranslateFn } from "../lib/i18n";
@@ -13,7 +14,7 @@ type CourseCatalogProps = {
   canDeleteCourses: boolean;
   courseTypeLabel: (type: string) => string;
   formatEUR: (value: number) => string;
-  onRoster?: (course: CourseDTO) => void;
+  renderRoster?: (course: CourseDTO, onClose: () => void) => ReactNode;
   onEditCourse: (course: CourseDTO) => void;
   onDeleteCourse: (id: number) => void | Promise<void>;
   t: TranslateFn;
@@ -26,13 +27,26 @@ export function CourseCatalog({
   canDeleteCourses,
   courseTypeLabel,
   formatEUR,
-  onRoster,
+  renderRoster,
   onEditCourse,
   onDeleteCourse,
   t,
 }: CourseCatalogProps) {
   const sorting = useTableSort<CourseDTO>("courses", courseSortColumns(t, courseTypeLabel));
   const catalogId = useId();
+  const [openRosterId, setOpenRosterId] = useState<number | null>(null);
+  const rosterTrigger = useRef<HTMLButtonElement | null>(null);
+
+  const activeGroup = groups.find((group) => group.key === openKey);
+  if (openRosterId !== null && !activeGroup?.courses.some((course) => course.id === openRosterId)) {
+    setOpenRosterId(null);
+  }
+
+  function closeRoster() {
+    setOpenRosterId(null);
+    rosterTrigger.current?.focus();
+  }
+
   return (
     <div className="courseCatalog">
       <TableSortTools sorting={sorting} t={t} mobileSelector />
@@ -49,9 +63,7 @@ export function CourseCatalog({
               id={`${panelId}-heading`}
               onClick={() => onToggle(group.key)}
             >
-              <span className="courseSubjectChevron" aria-hidden="true">
-                {expanded ? "▾" : "▸"}
-              </span>
+              <ControlIcon name="disclosure" className="controlDisclosureIcon" />
               <strong>{group.name}</strong>
               <span className="courseSubjectCounts">
                 {t("course.subjectCounts", {
@@ -89,37 +101,81 @@ export function CourseCatalog({
                   <tbody>
                     {sorting
                       .rows(group.courses, (row) => row.id)
-                      .map((course) => (
-                        <tr key={course.id}>
-                          <td data-label={t("field.teacher")}>
-                            {course.teacherName || t("filter.withoutTeacher")}
-                          </td>
-                          <td data-label={t("field.type")}>{courseTypeLabel(course.type)}</td>
-                          <td className="coursePrice" data-label={t("field.lessonPrice")}>
-                            {formatEUR(course.lessonPrice)}
-                          </td>
-                          <td className="coursePrice" data-label={t("field.subscriptionPrice")}>
-                            {formatEUR(course.subscriptionPrice)}
-                          </td>
-                          <td className="courseVariantActions">
-                            {onRoster && (
-                              <button onClick={() => onRoster(course)}>{t("work.roster")}</button>
+                      .map((course) => {
+                        const rosterId = `${catalogId}-roster-${course.id}`;
+                        const rosterOpen = openRosterId === course.id;
+                        return (
+                          <Fragment key={course.id}>
+                            <tr>
+                              <td data-label={t("field.teacher")}>
+                                {course.teacherName || t("filter.withoutTeacher")}
+                              </td>
+                              <td data-label={t("field.type")}>{courseTypeLabel(course.type)}</td>
+                              <td className="coursePrice" data-label={t("field.lessonPrice")}>
+                                {formatEUR(course.lessonPrice)}
+                              </td>
+                              <td className="coursePrice" data-label={t("field.subscriptionPrice")}>
+                                {formatEUR(course.subscriptionPrice)}
+                              </td>
+                              <td className="courseVariantActions">
+                                {renderRoster && (
+                                  <button
+                                    type="button"
+                                    className="courseRosterToggle"
+                                    id={`${rosterId}-button`}
+                                    aria-expanded={rosterOpen}
+                                    aria-controls={rosterOpen ? rosterId : undefined}
+                                    onClick={(event) => {
+                                      rosterTrigger.current = event.currentTarget;
+                                      setOpenRosterId(rosterOpen ? null : course.id);
+                                    }}
+                                    onKeyDown={(event) => {
+                                      if (event.key === "Escape" && rosterOpen) closeRoster();
+                                    }}
+                                  >
+                                    <ControlIcon
+                                      name="disclosure"
+                                      className="controlDisclosureIcon"
+                                    />
+                                    {t("work.roster")}
+                                  </button>
+                                )}
+                                <button type="button" onClick={() => onEditCourse(course)}>
+                                  {t("button.edit")}
+                                </button>
+                                {canDeleteCourses && (
+                                  <button
+                                    className="btnDanger"
+                                    type="button"
+                                    onClick={() => void onDeleteCourse(course.id)}
+                                  >
+                                    {t("button.delete")}
+                                  </button>
+                                )}
+                              </td>
+                            </tr>
+                            {renderRoster && rosterOpen && (
+                              <tr className="courseRosterRow">
+                                <td className="courseRosterCell" colSpan={5}>
+                                  <section
+                                    className="courseRoster"
+                                    id={rosterId}
+                                    aria-labelledby={`${rosterId}-button`}
+                                    onKeyDown={(event) => {
+                                      if (event.key !== "Escape") return;
+                                      event.preventDefault();
+                                      event.stopPropagation();
+                                      closeRoster();
+                                    }}
+                                  >
+                                    {renderRoster(course, closeRoster)}
+                                  </section>
+                                </td>
+                              </tr>
                             )}
-                            <button type="button" onClick={() => onEditCourse(course)}>
-                              {t("button.edit")}
-                            </button>
-                            {canDeleteCourses && (
-                              <button
-                                className="btnDanger"
-                                type="button"
-                                onClick={() => void onDeleteCourse(course.id)}
-                              >
-                                {t("button.delete")}
-                              </button>
-                            )}
-                          </td>
-                        </tr>
-                      ))}
+                          </Fragment>
+                        );
+                      })}
                   </tbody>
                 </table>
               )}

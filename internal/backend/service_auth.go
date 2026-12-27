@@ -18,7 +18,7 @@ func (s *Service) Meta(ctx context.Context) (*Meta, error) {
 	return &Meta{
 		Ready:        s.Ready(),
 		Locale:       locale,
-		Capabilities: CapabilitiesForRole(auth.RoleAdmin),
+		Capabilities: s.journalCapabilities(CapabilitiesForRole(auth.RoleAdmin)),
 	}, nil
 }
 
@@ -31,7 +31,7 @@ func (s *Service) SessionState(ctx context.Context, currentUser *auth.UserInfo) 
 		Authenticated: currentUser != nil,
 		User:          currentUser,
 		Locale:        locale,
-		Capabilities:  capabilitiesForCurrentUser(currentUser),
+		Capabilities:  s.journalCapabilities(capabilitiesForCurrentUser(currentUser)),
 		Ready:         s.Ready(),
 	}, nil
 }
@@ -133,4 +133,9 @@ func (s *Service) UserSetLocale(ctx context.Context, userID int, loc string) (st
 		return "", err
 	}
 	return normalizeUILocale(item.UILocale), nil
+}
+
+func (s *Service) journalCapabilities(capabilities map[string]bool) map[string]bool {
+	capabilities["journalPhotoImport"] = capabilities[CapabilityPreviewJournalImport] && s.vision.Enabled()
+	return capabilities
 }

@@ -1,7 +1,17 @@
-import { useState, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { TranslateFn } from "../lib/i18n";
 import type { StudentDTO } from "../lib/students";
 import { PeriodPicker } from "./PeriodPicker";
+import { ControlIcon, type ControlIconName } from "./ControlIcon";
+import { SchoolLogo } from "./SchoolLogo";
+
+const navigationIcons: Partial<Record<string, ControlIconName>> = {
+  dashboard: "overview",
+  students: "students",
+  courses: "courses",
+  attendance: "attendance",
+  invoice: "finance",
+};
 
 export type AppTab = { id: string; label: string };
 type ShellProps = {
@@ -30,17 +40,34 @@ export function AppShell(props: ShellProps) {
   const { t } = props;
   const [menu, setMenu] = useState(false);
   const [query, setQuery] = useState("");
-  const [focused, setFocused] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const searchRegion = useRef<HTMLDivElement>(null);
   const search = useRef<HTMLInputElement>(null);
   const value = query.trim().toLocaleLowerCase();
-  const matches = value
+  const showResults = searchOpen && Boolean(value);
+  const matches = showResults
     ? props.students
         .filter((s) =>
           [s.fullName, s.phone, s.email].some((field) => field?.toLocaleLowerCase().includes(value))
         )
         .slice(0, 8)
     : [];
+
+  useEffect(() => {
+    if (!showResults) return;
+
+    function closeOnOutsidePointer(event: PointerEvent) {
+      if (event.target instanceof Node && !searchRegion.current?.contains(event.target)) {
+        setSearchOpen(false);
+      }
+    }
+
+    document.addEventListener("pointerdown", closeOnOutsidePointer, true);
+    return () => document.removeEventListener("pointerdown", closeOnOutsidePointer, true);
+  }, [showResults]);
+
   function choose(action: () => void) {
+    setSearchOpen(false);
     setQuery("");
     setMenu(false);
     action();
@@ -49,31 +76,48 @@ export function AppShell(props: ShellProps) {
     <div className="schoolShell">
       <aside className={menu ? "schoolSidebar expanded" : "schoolSidebar"}>
         <div className="brandLine">
-          <span className="schoolBrand">LangSchool</span>
+          <SchoolLogo className="schoolBrand" />
           <button className="mobileMenu" aria-expanded={menu} onClick={() => setMenu(!menu)}>
             {t("work.menu")}
           </button>
         </div>
         <nav aria-label={t("work.menu")}>
-          {props.tabs.map((tab) => (
-            <button
-              key={tab.id}
-              aria-current={props.activeTab === tab.id ? "page" : undefined}
-              onClick={() => choose(() => props.onTabChange(tab.id))}
-            >
-              {tab.label}
-            </button>
-          ))}
+          {props.tabs.map((tab) => {
+            const icon = navigationIcons[tab.id];
+            return (
+              <button
+                type="button"
+                key={tab.id}
+                aria-current={props.activeTab === tab.id ? "page" : undefined}
+                onClick={() => choose(() => props.onTabChange(tab.id))}
+              >
+                {icon && <ControlIcon name={icon} />}
+                {tab.label}
+              </button>
+            );
+          })}
         </nav>
         <div className="sidebarFoot">
           <button
             aria-current={props.activeTab === "settings" ? "page" : undefined}
             onClick={() => choose(props.onSettings)}
           >
+            <ControlIcon name="settings" />
             {t("tabs.settings")}
           </button>
-          <details>
-            <summary>{props.account || t("work.account")}</summary>
+          <details
+            onKeyDown={(event) => {
+              if (event.key !== "Escape" || !event.currentTarget.open) return;
+              event.preventDefault();
+              event.currentTarget.open = false;
+              event.currentTarget.querySelector("summary")?.focus();
+            }}
+          >
+            <summary>
+              <ControlIcon name="profile" />
+              {props.account || t("work.account")}
+              <ControlIcon name="disclosure" className="controlDisclosureIcon" />
+            </summary>
             {props.onRelease && (
               <button aria-haspopup="dialog" onClick={props.onRelease}>
                 {t("releaseNotice.label")}
@@ -88,8 +132,12 @@ export function AppShell(props: ShellProps) {
         <header className="schoolTopbar">
           <div
             className="globalSearch"
+            ref={searchRegion}
             onBlur={(e) => {
-              if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false);
+              // Safari can blur the input without focusing the tapped button before click.
+              if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) {
+                setSearchOpen(false);
+              }
             }}
             onKeyDown={(e) => {
               if (e.key === "Escape") {
@@ -98,41 +146,33 @@ export function AppShell(props: ShellProps) {
               }
             }}
           >
-            <svg
-              aria-hidden="true"
-              width="17"
-              height="17"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-            >
-              <circle cx="10" cy="10" r="6.5" />
-              <path d="m15 15 6 6" />
-            </svg>
+            <ControlIcon name="search" />
             <input
               type="search"
               ref={search}
               placeholder={t("work.search")}
               aria-label={t("work.search")}
               value={query}
-              onFocus={() => setFocused(true)}
-              onChange={(e) => setQuery(e.target.value)}
+              onFocus={() => setSearchOpen(true)}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setSearchOpen(true);
+              }}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && matches.length)
                   choose(() => props.onOpenStudent(matches[0]));
               }}
             />
-            {focused && value && (
+            {showResults && (
               <div className="searchResults">
                 {matches.length === 0 && <p>{t("work.searchEmpty")}</p>}
                 {matches.map((st) => (
                   <div key={st.id}>
-                    <button onClick={() => choose(() => props.onOpenStudent(st))}>
+                    <button type="button" onClick={() => choose(() => props.onOpenStudent(st))}>
                       <strong>{st.fullName}</strong>
                       <small>{st.phone || st.email}</small>
                     </button>
-                    <button onClick={() => choose(() => props.onPay(st))}>
+                    <button type="button" onClick={() => choose(() => props.onPay(st))}>
                       {t("button.takePayment")}
                     </button>
                   </div>

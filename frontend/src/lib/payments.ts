@@ -1,6 +1,6 @@
 import { PaymentMethod } from "./constants";
-import { getTransport } from "./api";
-export type { BalanceDTO, DebtInvoiceDTO, DebtorDTO, InvoiceSummaryDTO, PaymentDTO } from "./api";
+import { getTransport, type PaymentReceiptDTO } from "./api";
+export type { BalanceDTO, DebtInvoiceDTO, DebtorDTO, InvoiceSummaryDTO, PaymentReceiptDTO } from "./api";
 
 export async function createPayment(
   studentId: number,
@@ -15,9 +15,11 @@ export async function createPayment(
   return transport.createPayment(studentId, invoiceId, amount, method, paidAt, note, operationId);
 }
 
-export async function deletePayment(paymentId: number) {
+export async function deletePayment(payment: PaymentReceiptDTO) {
   const transport = await getTransport();
-  return transport.deletePayment(paymentId);
+  return payment.receiptId !== undefined
+    ? transport.deletePaymentReceipt(payment.receiptId)
+    : transport.deletePayment(payment.legacyPaymentId);
 }
 
 export async function listDebtors() {

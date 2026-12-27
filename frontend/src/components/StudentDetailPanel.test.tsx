@@ -129,26 +129,32 @@ describe("student monthly finances", () => {
   });
   it("shows receipts linked to January even when received in February", () => {
     const receipt = {
-      id: 20,
+      id: "receipt-20",
+      receiptId: 20,
       studentId: 1,
-      invoiceId: 7,
+      studentName: "Alice",
       paidAt: "2026-02-01",
-      amount: 65,
+      amount: 85,
       method: "bank" as const,
       note: "",
-      createdAt: "2026-02-01",
+      allocations: [{ invoiceId: 7, amount: 65 }],
+      unallocatedAmount: 20,
     };
     const html = renderToStaticMarkup(
       <StudentDetailPanel
         {...props}
         invoices={[january]}
-        payments={[receipt, { ...receipt, id: 21, invoiceId: 8, amount: 48 }]}
+        payments={[
+          receipt,
+          { ...receipt, id: "receipt-21", receiptId: 21, allocations: [{ invoiceId: 8, amount: 48 }], amount: 48, unallocatedAmount: 0 },
+        ]}
       />
     );
     expect(html).toContain("2/1/2026");
     expect(html).not.toContain("48.00 EUR");
     expect(html).toContain(t("studentFinance.partiallyPaid"));
     expect(html).toContain("<dd>65.00 EUR</dd>");
+    expect(html).toContain(t("paymentReceipt.fromTotal", { amount: "85.00 EUR" }));
     expect(html).toContain(t("studentFinance.payInvoice"));
     expect(html).toContain(t("studentFinance.payGeneral"));
   });
@@ -207,14 +213,16 @@ describe("student history", () => {
       invoices: [{ ...january, number: "LS-JAN" }],
       payments: [
         {
-          id: 20,
+          id: "receipt-20",
+          receiptId: 20,
           studentId: 1,
-          invoiceId: january.id,
+          studentName: "Alice",
           paidAt: "2026-02-01",
           amount: 65,
           method: "bank",
           note: "February transfer",
-          createdAt: "2026-02-01",
+          allocations: [{ invoiceId: january.id, invoiceNumber: "LS-JAN", amount: 45 }],
+          unallocatedAmount: 20,
         },
       ],
       formatDate: (date) => date.slice(0, 10),
@@ -222,6 +230,9 @@ describe("student history", () => {
     const staff = renderToStaticMarkup(<StudentHistory {...historyProps} />);
     expect(staff).toContain("Invoice LS-JAN");
     expect(staff).toContain("65.00 EUR");
+    expect(staff).toContain("45.00 EUR");
+    expect(staff).toContain("20.00 EUR");
+    expect(staff).toContain(t("paymentReceipt.toBalance"));
     expect(staff).toContain("February transfer");
     expect(staff).not.toContain(t("studentFinance.deletePayment"));
     const admin = renderToStaticMarkup(

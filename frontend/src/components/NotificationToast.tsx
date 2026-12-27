@@ -1,6 +1,8 @@
 import type { NotificationMessage } from "../hooks/useNotifications";
 import type { TranslateFn } from "../lib/i18n";
 
+import { ControlIcon } from "./ControlIcon";
+
 type NotificationToastProps = {
   message: NotificationMessage;
   onDismiss: () => void;
@@ -36,9 +38,10 @@ export function NotificationToast({ message, onDismiss, t }: NotificationToastPr
             onDismiss();
           }}
           aria-label={t("msg.closeNotification")}
-          className="messageToastClose"
+          type="button"
+          className="messageToastClose controlIconButton controlCompact"
         >
-          ×
+          <ControlIcon name="close" />
         </button>
       </div>
     </div>

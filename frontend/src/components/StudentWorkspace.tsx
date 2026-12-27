@@ -138,6 +138,7 @@ export function StudentWorkspace({
                   className={`quickFilterChip ${
                     isStudentQuickFilterActive(key, controls) ? "active" : ""
                   }`}
+                  aria-pressed={isStudentQuickFilterActive(key, controls)}
                   onClick={() => handleQuickFilterToggle(key)}
                 >
                   {label}

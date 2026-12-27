@@ -1,4 +1,5 @@
-import type { MonthOverviewDTO, RecentPaymentDTO } from "../lib/dashboard";
+import type { MonthOverviewDTO } from "../lib/dashboard";
+import type { PaymentReceiptDTO } from "../lib/api";
 import type { DebtorDTO } from "../lib/payments";
 import type { TranslateFn } from "../lib/i18n";
 
@@ -6,7 +7,7 @@ type Props = {
   locale?: string;
   overview: MonthOverviewDTO | null;
   loading: boolean;
-  recentPayments: RecentPaymentDTO[];
+  recentPayments: PaymentReceiptDTO[];
   debtors: DebtorDTO[];
   formatEUR: (amount: number) => string;
   paymentMethodLabel: (method: string) => string;

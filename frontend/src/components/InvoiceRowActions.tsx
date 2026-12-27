@@ -17,7 +17,7 @@ export function InvoiceRowActions({ invoice, menu, onAction, t }: Props) {
     <div className="invoiceListActions">
       <button
         type="button"
-        className="workspaceActionButton workspaceActionButtonPrimary invoiceListPrimary"
+        className="controlAccent controlCompact invoiceListPrimary"
         onClick={() => onAction(primary, invoice.id)}
       >
         {t(label)}

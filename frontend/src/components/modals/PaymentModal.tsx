@@ -1,3 +1,5 @@
+import { AsyncButtonLabel } from "../AsyncButtonLabel";
+import { ControlIcon } from "../ControlIcon";
 import { useEffect, useRef } from "react";
 import type { PaymentMethod } from "../../lib/api";
 import type { TranslateFn } from "../../lib/i18n";
@@ -47,15 +49,28 @@ export function PaymentModal(props: PaymentModalProps) {
           if (!saving) props.onSubmit();
         }}
       >
-        <h2 id="payment-title">{t("button.takePayment")}</h2>
+        <div className="paymentDialogHeading">
+          <h2 id="payment-title">{t("button.takePayment")}</h2>
+          <button
+            type="button"
+            className="controlIconButton controlCompact"
+            aria-label={t("button.close")}
+            disabled={saving}
+            onClick={props.onCancel}
+          >
+            <ControlIcon name="close" />
+          </button>
+        </div>
         <p className="paymentRecipient">{props.studentName}</p>
         <p className="formHint">
-          {props.invoiceLabel
-            ? [
-                t("work.invoice") + " " + props.invoiceLabel,
-                t("field.remaining") + " " + props.remaining,
-              ].join(" · ")
-            : t("work.allocation")}
+          {props.invoiceLabel ? (
+            <>
+              {t("work.invoice")} {props.invoiceLabel} · {t("field.remaining")}{" "}
+              <strong>{props.remaining}</strong>
+            </>
+          ) : (
+            t("work.allocation")
+          )}
         </p>
         <fieldset disabled={saving}>
           <label>
@@ -94,7 +109,8 @@ export function PaymentModal(props: PaymentModalProps) {
           </label>
           <label>
             {t("field.note")}
-            <input
+            <textarea
+              rows={2}
               value={props.note}
               onChange={(event) => props.onNoteChange(event.target.value)}
             />
@@ -108,8 +124,12 @@ export function PaymentModal(props: PaymentModalProps) {
             <button type="button" onClick={props.onCancel}>
               {t("button.cancel")}
             </button>
-            <button type="submit" className="btnPrimary">
-              {t(saving ? "button.savingPayment" : "button.recordPayment")}
+            <button type="submit" className="btnPrimary" aria-busy={saving}>
+              <AsyncButtonLabel
+                busy={saving}
+                label={t("button.recordPayment")}
+                busyLabel={t("button.savingPayment")}
+              />
             </button>
           </div>
         </fieldset>

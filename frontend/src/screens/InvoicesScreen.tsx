@@ -115,12 +115,13 @@ export function InvoicesScreen({
           <input
             className="searchField searchFieldWide"
             placeholder={t("msg.searchPlaceholderInvoice")}
+            aria-label={t("msg.searchPlaceholderInvoice")}
             value={query}
             onChange={(e) => onQueryChange(e.target.value)}
           />
         }
         filters={
-          <select value={status} onChange={(e) => onStatusChange(e.target.value)}>
+          <select aria-label={t("field.status")} value={status} onChange={(e) => onStatusChange(e.target.value)}>
             <option value="draft">{t("filter.selectStatusDraft")}</option>
             <option value="issued_pending_pdf">{t("filter.selectStatusIssuedPendingPdf")}</option>
             <option value="issued">{t("filter.selectStatusIssued")}</option>
@@ -135,17 +136,16 @@ export function InvoicesScreen({
         clearLabel={t("button.clearFilters")}
         secondaryActions={
           <>
-            <button className="workspaceActionButton" onClick={onEnsureAllPdfs}>
+            <button className="controlAccent" onClick={onEnsureAllPdfs}>
               {t("button.ensureAllPdfs")}
             </button>
-            <button className="workspaceActionButton" onClick={onRefresh}>
+            <button className="controlAccent" onClick={onRefresh}>
               {t("button.sync")}
             </button>
           </>
         }
+        footer={<TableSortTools sorting={sorting} t={t} />}
       />
-
-      <TableSortTools sorting={sorting} t={t} />
       {loading ? (
         <div>{t("label.loading")}</div>
       ) : items.length === 0 ? (

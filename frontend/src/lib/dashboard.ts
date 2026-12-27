@@ -1,5 +1,5 @@
 import { getTransport } from "./api";
-export type { MonthOverviewDTO, RecentPaymentDTO } from "./api";
+export type { MonthOverviewDTO } from "./api";
 
 export async function loadMonthOverview(year: number, month: number) {
   const transport = await getTransport();
